@@ -8,7 +8,7 @@ import '../ui/shell.css';
 import { AssetManager, type DecodedAsset } from '../assets/assetManager.js';
 import { computeInternalRenderSize } from '../renderer/renderSize.js';
 import { ResizeController } from '../renderer/ResizeController.js';
-import { getValidatedVerticalSliceGraph } from '../universe/catalog.js';
+import { getValidatedLaunchUniverseGraph } from '../universe/catalog.js';
 import type { QualityMode, QualityTier, UniverseGraph } from '../universe/schema.js';
 import { Camera25D } from './camera25d.js';
 import { createLayerCompositor } from './compositorFactory.js';
@@ -205,7 +205,7 @@ export async function createPreview25DApp(root: HTMLElement): Promise<{ dispose(
     graph = createSyntheticTestGraph();
     assetManager = new SyntheticAssetManager();
   } else {
-    graph = getValidatedVerticalSliceGraph();
+    graph = getValidatedLaunchUniverseGraph();
     const baseUrl = import.meta.env.BASE_URL.endsWith('/')
       ? import.meta.env.BASE_URL
       : `${import.meta.env.BASE_URL}/`;

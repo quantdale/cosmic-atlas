@@ -1,3 +1,20 @@
+## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Change 4 (`reboot-handcrafted-universe-expansion`) COMPLETE
+
+Status: **IN PROGRESS (Campaign Active — Plan Revision `COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`, Orchestrator-First Execution Active)**
+Branch: `reboot/cosmic-atlas-25d` (baseline `d699e11`, archival tag `archive/v1-relativistic-simulator-d699e11`).
+
+- **Completed Change 4 (`reboot-handcrafted-universe-expansion`, 6/6 tasks):**
+  - Authored 7 prompt ledgers under `docs/design/prompts/{ember-reach,solaris-crown,cinder-belt,aethel-veil,crystal-nursery,verdant-halo,echo-pulsar}.md` and generated all 21 remaining artworks via `antigravity-image-generator` (`gemini-3.1-flash-image`), bringing the launch universe to **32/32 artworks** across all **10 handcrafted scenes** (`13.54 MB / 30.00 MB` combined archival masters + 3 runtime WebP tiers).
+  - Visually inspected all 21 standalone QA sheets (`#05060c` + checkerboard) and all 7 new rendered `1280×800` scenes via `read_file`; caught & fixed legacy `.atlas-topbar` background leak in `src/ui/shell.css`; marked all 32/32 assets `"accepted"` in `public/assets/manifest.json` with zero local paths.
+  - Context-isolated `cosmic-implementer` wired `LAUNCH_UNIVERSE_GRAPH` (all 10 scenes, 3 symmetric sibling pairs, `corona-pulse`/`radial-shimmer` accents) into `src/universe/catalog.ts` & `src/engine/preview25dApp.ts`, expanded `tests/unit/universeGraph.test.ts` (6/6), and added `tests/browser/universe-10-scenes.spec.ts`.
+- **Independent Verification (`cosmic-verifier` — PASS WITH MINOR FINDINGS, 0 P0/P1):**
+  - `npm run check`: PASS (81 files / 850 unit tests, `check:no-test-hook` PASS on 25 JS assets).
+  - `npm audit --audit-level=high`: PASS (`exit 0`).
+  - `python tools/asset-pipeline/process_assets.py --verify-only`: PASS (`32 assets, combined=13.54 MB / 30.00 MB cap`).
+  - `npx playwright test --project=default --workers=3 tests/browser/universe-10-scenes.spec.ts tests/browser/minimalist-shell-a11y.spec.ts`: **6/6 PASS**.
+- **Next action:** Delegate Change 5 (`reboot-adaptive-perf-and-legacy-cutover`, `0/11` tasks) to context-isolated `cosmic-implementer`, followed by fresh `cosmic-verifier` audit.
+
+---
 ## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Change 3 (`reboot-minimalist-shell-and-accessibility`) COMPLETE
 
 Status: **IN PROGRESS (Campaign Active — Plan Revision `COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`, Orchestrator-First Execution Active)**

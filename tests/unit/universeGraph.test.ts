@@ -1,6 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { validateAssetManifest, type AssetManifest } from '../../src/scenes/manifest.js';
+import {
+  getValidatedLaunchUniverseGraph,
+  LAUNCH_UNIVERSE_GRAPH
+} from '../../src/universe/catalog.js';
 import type { UniverseGraph, UniverseNode } from '../../src/universe/schema.js';
 import { isSafeRelativeAssetPath, validateUniverseGraph } from '../../src/universe/validate.js';
 
@@ -235,5 +241,49 @@ describe('universeGraph validator (Change 1 Task 2.1)', () => {
       ]
     };
     expect(validateAssetManifest(oversized).ok).toBe(false);
+  });
+
+  it('validates the 10-scene LAUNCH_UNIVERSE_GRAPH, symmetric sibling pairs, and manifest asset resolution', () => {
+    const manifestPath = path.resolve(process.cwd(), 'public/assets/manifest.json');
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as AssetManifest;
+    const knownAssetIds = new Set(manifest.assets.map((asset) => asset.assetId));
+
+    const graph = getValidatedLaunchUniverseGraph();
+    expect(graph.nodes).toHaveLength(10);
+
+    const validation = validateUniverseGraph(LAUNCH_UNIVERSE_GRAPH, knownAssetIds);
+    expect(validation.ok, JSON.stringify(validation.errors)).toBe(true);
+
+    const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+    const siblingPairs: readonly (readonly [string, string])[] = [
+      ['solaris-crown', 'cinder-belt'],
+      ['crystal-nursery', 'verdant-halo'],
+      ['eventide-maw', 'echo-pulsar']
+    ];
+    for (const [leftId, rightId] of siblingPairs) {
+      const left = byId.get(leftId);
+      const right = byId.get(rightId);
+      expect(left, `missing node ${leftId}`).toBeDefined();
+      expect(right, `missing node ${rightId}`).toBeDefined();
+      expect(left!.siblingIds).toContain(rightId);
+      expect(right!.siblingIds).toContain(leftId);
+      expect(left!.hotspots.some((h) => h.kind === 'sibling' && h.targetNodeId === rightId)).toBe(
+        true
+      );
+      expect(right!.hotspots.some((h) => h.kind === 'sibling' && h.targetNodeId === leftId)).toBe(
+        true
+      );
+    }
+
+    const usedAssetIds = new Set<string>();
+    for (const node of graph.nodes) {
+      for (const layer of node.layers) {
+        expect(knownAssetIds.has(layer.assetId), `missing manifest asset ${layer.assetId}`).toBe(
+          true
+        );
+        usedAssetIds.add(layer.assetId);
+      }
+    }
+    expect(usedAssetIds.size).toBe(knownAssetIds.size);
   });
 });
