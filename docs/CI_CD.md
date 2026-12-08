@@ -84,7 +84,7 @@ Supported runtime URL parameters:
 
 - `?backend=canvas2d` — forces the Canvas 2D fallback compositor for parity testing.
 - `?rm=1` — enables Reduced Motion (`data-reduced-motion="true"`, `180 ms` crossfade, zero idle draws when stationary).
-- `?quality=economy|balanced|high` — pins the initial graphics quality tier.
+- `?tier=economy|balanced|high|auto` — pins the initial graphics quality tier (or restores adaptive `auto` mode).
 - `/?legacy=1` — retired v1 query parameter; gracefully ignored and boots cleanly into `astral-chart`.
 
 ## 5. Lockfile, Asset & Truthfulness Rules
