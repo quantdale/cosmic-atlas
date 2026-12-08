@@ -1,6 +1,9 @@
 # Cosmic Atlas 2.5D Reboot — Canonical Master Plan & Roadmap
 
-> **Phase A Status: PLANNING ONLY — AWAITING EXPLICIT OWNER APPROVAL AT GATE A.**
+> **Closeout Status (2026-12-09): `PARKED — MAINTENANCE MODE`.**
+> All six reboot OpenSpec changes (PR #10, merged at `d65a5bc`) and the post-merge remediation campaign (PR #11, merged at `ee7d99e`, clean final-head Codex review `7526406454`, post-merge `main` CI run `48128255424` 100% GREEN) are complete and accepted. Cosmic Atlas is the current product; the original v1 simulator remains recoverable via `archive/v1-relativistic-simulator-d699e11` (`d699e11`). No further broad implementation is currently authorized, and public deployment remains separately unauthorized. The Phase A planning record below is preserved intact as historical project governance.
+
+> **Phase A Status (Historical): PLANNING ONLY — AWAITING EXPLICIT OWNER APPROVAL AT GATE A.**
 > Zero product source code, executable tests, runtime dependencies, lockfiles, or production assets have been modified. The completed v1 relativistic hardening record in `docs/MASTER_PLAN.md` is preserved intact as historical evidence; this document is the single canonical master plan for the Cosmic Atlas 2.5D Product Reboot.
 > **Recorded Owner Decisions below resolve planning questions ONLY; they do NOT authorize Phase B implementation.**
 

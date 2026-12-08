@@ -1,3 +1,21 @@
+## 2026-12-09 — Final Closeout & Maintenance Freeze (`PARKED — MAINTENANCE MODE`)
+
+Status: **`PARKED — MAINTENANCE MODE`** (No further broad implementation currently authorized without explicit future owner request; public deployment remains separately unauthorized.)
+Authoritative `main` Integration: PR #10 (`d65a5bc8d25e4b62e205e55fbf7e4153ac948138`) & PR #11 (`a815adba1bdccc0aad851ff0c4c6d206bf43159e` → `ee7d99e7e9662350d0c47134e1fcdb0abaf6edaa`).
+
+- **Product & Recovery:** Cosmic Atlas (zero-runtime-dependency 2.5D illustrated space atlas, `25.47 kB` gzipped JS, `1,102 LOC` compositor stack, 10 handcrafted scenes / 32 accepted artworks) is the current product on `main`. The retired v1 relativistic black-hole simulator remains recoverable verbatim at annotated Git tag `archive/v1-relativistic-simulator-d699e11` (`d699e11e76405da41470a88be98d34bda3c6015c`).
+- **Final Qualification Evidence:**
+  - Post-merge `main` push CI run `48128255424` (and PR #11 run `48126821455`): **100% GREEN** — `quality` (`12` unit files / `74` tests, `check:no-test-hook` PASS), Chromium `browser-smoke` (`14/14`), WebKit `browser-cross-engine` (`11/11`), Firefox `browser-cross-engine` (`8/8` automatic Canvas 2D fallback on GPU-less Ubuntu).
+  - Final-head Codex review on PR #11 (`a815adb`): `chatgpt-codex-connector[bot]` receipt `7526406454` & persistent summary `7524359619` (`status: completed`, `has_any_findings: false`, `has_unresolved_findings: false`, `0` inline threads).
+  - Historical PR #10 review threads: **10/10** inline threads verified `isResolved: true` (including `PRRT_kwDOT_P-Ns7BLjGm` resolved after PR #11 merged), plus Review #2 top-level finding `6240141926` fixed in PR #11.
+  - OpenSpec: `17/17` canonical specs (`0` active changes) and `32/32` archived changes passing `--strict`.
+- **Known Non-Blocking Limitations:**
+  1. Hosted `dependency review (production scope)` fails on PRs solely because GitHub Dependency Graph is disabled in repository settings (non-required check; job intact; `"dependencies": {}` + `npm audit --audit-level=high` exit `0`).
+  2. Under software-composited Playwright WebKit, passing CPU-time assertions (`CPU p95 = 1.00 ms`, `longTasks = 0`) do not independently establish smooth visual frame pacing.
+  3. Under Owner Amendment v1.2 (platform-agnostic browser qualification), physical-device testing (e.g., physical macOS/iOS Safari) remains optional, unverified supplementary coverage; Playwright WebKit does not prove complete physical Safari parity.
+- **Next action:** None — project is intentionally frozen in **`PARKED — MAINTENANCE MODE`**.
+
+---
 ## 2026-12-08 — Post-Merge Independent Review Remediation (`PR #11`, `fix/post-merge-review-remediation`)
 
 Status: **`QUALIFIED (Platform-Agnostic Browser Capability Basis)` on `PR #11 (fix/post-merge-review-remediation)` — Unmerged; Ready for Final Audit & Delivery Closeout**
