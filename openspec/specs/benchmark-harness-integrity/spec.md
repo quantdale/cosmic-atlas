@@ -192,5 +192,3 @@ record that carries more than one independent refusal SHALL report all of them.
 - **WHEN** a measurement fails for more than one independent reason
 - **THEN** every reason is reported
 - **AND** the first reason is not silently replaced by a later one
-PROPOSAL
-echo written

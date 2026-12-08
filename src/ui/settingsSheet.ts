@@ -7,7 +7,7 @@
 
 import type { QualitySnapshot } from '../engine/qualityController.js';
 import type { QualityMode } from '../universe/schema.js';
-import { createIcon, nextDomId } from './atlas/components.js';
+import { createIcon, nextDomId } from './icons.js';
 
 export const ATLAS_PREFS_STORAGE_KEY = 'cosmic-atlas-prefs-v2';
 

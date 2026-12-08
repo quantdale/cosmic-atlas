@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeInternalRenderSize } from '../../src/renderer/renderSize.js';
+import { computeInternalRenderSize } from '../../src/engine/renderSize.js';
 
 const policy = { renderScale: 1, maxEffectiveDpr: 2 };
 

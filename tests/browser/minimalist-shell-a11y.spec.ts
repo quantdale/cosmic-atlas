@@ -119,7 +119,7 @@ test.describe('Minimalist Shell & Full Accessibility (Change 3)', () => {
     page.on('pageerror', (e) => errors.push(e.message));
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/?atlas25d=1&tier=balanced');
+    await page.goto('/?tier=balanced');
     await waitForAtlasReady(page);
 
     // Accessible audit on main canvas view (0 violations)
@@ -205,7 +205,7 @@ test.describe('Minimalist Shell & Full Accessibility (Change 3)', () => {
     page
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/?atlas25d=1&tier=balanced');
+    await page.goto('/?tier=balanced');
     await waitForAtlasReady(page);
 
     const settingsBtn = page.getByRole('button', { name: 'Settings' });
@@ -243,7 +243,7 @@ test.describe('Minimalist Shell & Full Accessibility (Change 3)', () => {
     page
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/?atlas25d=1&tier=balanced');
+    await page.goto('/?tier=balanced');
     await waitForAtlasReady(page);
 
     // Press H to hide UI
@@ -284,7 +284,7 @@ test.describe('Minimalist Shell & Full Accessibility (Change 3)', () => {
     page
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/?atlas25d=1&rm=1');
+    await page.goto('/?rm=1');
     await waitForAtlasReady(page);
 
     await expect(page.locator('#app')).toHaveAttribute('data-reduced-motion', 'true');
@@ -315,7 +315,7 @@ test.describe('Minimalist Shell & Full Accessibility (Change 3)', () => {
     page
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/?atlas25d=1&tier=balanced');
+    await page.goto('/?tier=balanced');
     await waitForAtlasReady(page);
 
     const metrics = await page.evaluate(() => {

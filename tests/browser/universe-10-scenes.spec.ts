@@ -74,7 +74,7 @@ test.describe('10-Scene Launch Universe Traversal & Budgets (Change 4)', () => {
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/?atlas25d=1&tier=balanced');
+    await page.goto('/?tier=balanced');
 
     const visited = new Set<string>();
     const capturedShots = new Set<string>();

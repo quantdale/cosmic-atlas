@@ -1,3 +1,22 @@
+## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Change 5 (`reboot-adaptive-perf-and-legacy-cutover`) COMPLETE
+
+Status: **IN PROGRESS (Campaign Active — Plan Revision `COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`, Orchestrator-First Execution Active)**
+Branch: `reboot/cosmic-atlas-25d` (baseline `d699e11`, verified annotated archival tag `archive/v1-relativistic-simulator-d699e11`).
+
+- **Completed Change 5 (`reboot-adaptive-perf-and-legacy-cutover`, 11/11 tasks):**
+  - Context-isolated `cosmic-implementer` cut over `index.html` and `src/main.ts` exclusively to the 2.5D Cosmic Atlas (`/` → `astral-chart`, zero `?legacy=1`, zero unconditional hooks), relocated `renderSize.ts`/`resizeController.ts` into `src/engine/`, extracted `src/ui/icons.ts`, removed all retired v1 3D/GR simulator code, data/LUTs, obsolete scripts/tests, 59 legacy golden PNGs, `three`/`@types/three` (`"dependencies": {}`), `chunkSizeWarningLimit: 2000`, and unstarted `openspec/changes/spatial-atlas-continuous-navigation/`.
+  - Realigned `scripts/check-command-surface.mjs`, `scripts/coverage-report.mjs` (Windows slash fix), `.github/workflows/ci.yml`, `playwright.config.ts`, `AGENTS.md`, `openspec/project.md`, `.agent/START_HERE.md`, `.agent/QUALITY_GATES.md`, `docs/DEPLOYMENT.md`, and `README.md`.
+  - Added `tests/browser/soak-and-perf.spec.ts` (25-hop all-10-scenes soak with bounded heap guard `< 2.5×` without forced GC, hidden-tab 0-frame pause/resume, 5-viewport zero-overflow check).
+- **Independent Verification (`cosmic-verifier` — PASS WITH MINOR FINDINGS, 0 P0/P1):**
+  - `npm run check`: PASS (10 unit files / 51 unit tests; Vite build `dist/assets/index-*.js` = `86.19 kB` raw / **`24.51 kB` gzipped** `<= 50 KB` budget; `check:no-test-hook` PASS on 1 JS asset).
+  - `npm audit --audit-level=high`: PASS (`exit 0`).
+  - `openspec validate --all --strict` (25/25) & `openspec validate --archived --strict` (25/25): PASS.
+  - `python tools/asset-pipeline/process_assets.py --verify-only`: PASS (`32 assets, combined=13.54 MB / 30.00 MB cap`).
+  - `npx playwright test --project=default --workers=2`: **14/14 PASS** (all 6 2.5D specs including Edge GPU, SwiftShader Economy, Firefox, WebKit).
+  - **External Physical Hardware Disclosure (Tier 4):** Physical **MacBook Air M5 (macOS Safari)** and physical **iPhone 16 Pro (iOS Safari)** checks remain explicitly **`PENDING (Owner-Assisted Physical Device Qualification)`** (not locally available on this Windows 11 host).
+- **Next action:** Execute Change 6 (`reboot-release-qualification-and-delivery`, `0/9`) — consolidate 8-domain certification docs & OpenSpec sync/archival via `cosmic-implementer`, run fresh independent adversarial diff review (`research`), push branch + archival tag, open PR + `@codex review` loop, write `walkthrough.md`.
+
+---
 ## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Change 4 (`reboot-handcrafted-universe-expansion`) COMPLETE
 
 Status: **IN PROGRESS (Campaign Active — Plan Revision `COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`, Orchestrator-First Execution Active)**

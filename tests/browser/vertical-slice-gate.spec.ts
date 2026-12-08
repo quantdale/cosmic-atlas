@@ -61,7 +61,7 @@ test.describe('Vertical Slice Continuation Gate — 11 Criteria (Change 2)', () 
     page.on('pageerror', (e) => errors.push(e.message));
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/?atlas25d=1&tier=balanced');
+    await page.goto('/?tier=balanced');
     await page.waitForFunction(() =>
       Boolean((window as unknown as { __ATLAS_APP__?: AtlasHandle }).__ATLAS_APP__)
     );
@@ -128,7 +128,7 @@ test.describe('Vertical Slice Continuation Gate — 11 Criteria (Change 2)', () 
 
     // Forced Canvas 2D fallback visual parity
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/?atlas25d=1&tier=balanced&backend=canvas2d');
+    await page.goto('/?tier=balanced&backend=canvas2d');
     await page.waitForFunction(() =>
       Boolean((window as unknown as { __ATLAS_APP__?: AtlasHandle }).__ATLAS_APP__)
     );
@@ -154,7 +154,7 @@ test.describe('Vertical Slice Continuation Gate — 11 Criteria (Change 2)', () 
 
     await page.setViewportSize({ width: 1280, height: 800 });
     const t0 = Date.now();
-    await page.goto('/?atlas25d=1&tier=balanced');
+    await page.goto('/?tier=balanced');
     await page.waitForFunction(
       () =>
         ((window as unknown as { __ATLAS_APP__?: AtlasHandle }).__ATLAS_APP__?.status()
@@ -281,7 +281,7 @@ test.describe('Vertical Slice Continuation Gate — 11 Criteria (Change 2)', () 
     expect(camAfterKeys.x).toBeGreaterThan(0);
     expect(camAfterKeys.zoom).toBeGreaterThan(1.0);
 
-    await page.goto('/?atlas25d=1&rm=1');
+    await page.goto('/?rm=1');
     await page.waitForFunction(() =>
       Boolean((window as unknown as { __ATLAS_APP__?: AtlasHandle }).__ATLAS_APP__)
     );

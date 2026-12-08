@@ -22,7 +22,7 @@ test.describe('2.5D Compositor Foundation (Change 1 Task 5.1)', () => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
 
-    await page.goto('/?atlas25d=1&synthetic=1');
+    await page.goto('/?synthetic=1');
     await page.waitForFunction(() =>
       Boolean((window as unknown as { __ATLAS_APP__?: PreviewHook }).__ATLAS_APP__)
     );
@@ -79,7 +79,7 @@ test.describe('2.5D Compositor Foundation (Change 1 Task 5.1)', () => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
 
-    await page.goto('/?atlas25d=1&synthetic=1&backend=canvas2d');
+    await page.goto('/?synthetic=1&backend=canvas2d');
     await page.waitForFunction(() =>
       Boolean((window as unknown as { __ATLAS_APP__?: PreviewHook }).__ATLAS_APP__)
     );

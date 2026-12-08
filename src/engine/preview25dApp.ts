@@ -1,13 +1,13 @@
 /**
- * Opt-in 2.5D engine boot harness (`?atlas25d=1`) used during Changes 1–2
- * to verify WebGL2, Canvas 2D fallback, context-loss recovery, and real vertical-slice
- * artwork in Playwright before Change 3 shell and Change 5 cutover.
+ * Cosmic Atlas 2.5D application entry point (`createCosmicAtlasApp`).
+ * Boots WebGL2 compositor + automatic Canvas 2D fallback, 10-scene universe graph,
+ * minimalist shell, Wayfinder, Settings, A11yOverlay, and unified input controller.
  */
 
 import '../ui/shell.css';
 import { AssetManager, type DecodedAsset } from '../assets/assetManager.js';
-import { computeInternalRenderSize } from '../renderer/renderSize.js';
-import { ResizeController } from '../renderer/ResizeController.js';
+import { computeInternalRenderSize } from './renderSize.js';
+import { ResizeController } from './resizeController.js';
 import { getValidatedLaunchUniverseGraph } from '../universe/catalog.js';
 import type { QualityMode, QualityTier, UniverseGraph } from '../universe/schema.js';
 import { Camera25D } from './camera25d.js';
@@ -171,7 +171,7 @@ function parseQualityParam(search: string): QualityMode | null {
   return null;
 }
 
-export async function createPreview25DApp(root: HTMLElement): Promise<{ dispose(): void }> {
+export async function createCosmicAtlasApp(root: HTMLElement): Promise<{ dispose(): void }> {
   root.replaceChildren();
   root.classList.add('atlas-25d-root');
   root.style.position = 'fixed';

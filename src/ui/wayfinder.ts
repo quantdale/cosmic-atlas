@@ -7,7 +7,7 @@
  */
 
 import type { CosmicScale, UniverseNode } from '../universe/schema.js';
-import { createIcon, nextDomId } from './atlas/components.js';
+import { createIcon, nextDomId } from './icons.js';
 
 export interface WayfinderOptions {
   readonly getNodes: () => readonly UniverseNode[];

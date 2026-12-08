@@ -55,7 +55,7 @@ async function runTarget(
     }
 
     const t0 = Date.now();
-    await page.goto(`${baseURL}/?atlas25d=1&tier=${tier}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${baseURL}/?tier=${tier}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(
       () =>
         ((window as unknown as { __ATLAS_APP__?: AtlasHandle }).__ATLAS_APP__?.status()

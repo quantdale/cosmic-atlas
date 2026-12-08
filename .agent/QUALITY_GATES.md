@@ -1,149 +1,57 @@
 # Quality gates
 
-These gates are cumulative. Later milestones inherit earlier gates. A gate that cannot run because of the execution environment is `DEFERRED_ENVIRONMENT`, never `PASS`.
+These gates are cumulative. A gate that cannot run because of the execution environment is `DEFERRED_ENVIRONMENT`, never `PASS`.
 
-**A skip is not a pass (verification-gate-integrity 8.3).** A test run that
-skipped subjects is honest reporting, not green evidence: a row that skips
-its subjects must fail or be explicitly re-scoped to a deterministic input,
-never pass vacuously. Hosted smoke runs assert zero skips and a full executed
-count (`scripts/check-smoke-coverage.mjs`), and unit rows that can skip
-subjects carry compared-count assertions.
+**A skip is not a pass.** Hosted smoke runs assert zero skips and an exact executed count (`scripts/check-smoke-coverage.mjs`).
 
 ## Gate A — repository health
 
-Blocking requirements:
-
-- clean dependency install from a fresh checkout using committed lockfile;
-- exact supported Node/package-manager setup documented;
-- `format:check` pass;
-- lint pass;
-- TypeScript typecheck pass;
-- deterministic unit/reference tests pass;
-- production build pass;
-- no secrets, credentials, machine-specific absolute paths, editor junk, or accidental generated binaries;
-- repository/scripts documented enough for a fresh agent to reproduce checks.
-
-Evidence: exact commands and pass counts/status.
+- Clean dependency install from committed lockfile (`npm ci`) and `npm audit --audit-level=high` clean;
+- `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run test` pass;
+- `npm run build` passes with initial JS bundle `<= 50 KB` gzipped;
+- `npm run check:command-surface`, `npm run check:status-honesty`, and `npm run check:no-test-hook` pass;
+- `openspec validate --all --strict` and `openspec validate --archived --strict` pass;
+- `python tools/asset-pipeline/process_assets.py --verify-only` passes;
+- No secrets, credentials, machine-specific absolute paths, or accidental generated binaries.
 
 ## Gate B — browser/runtime health
 
-- application reaches explicit `READY`, compatible fallback, or useful terminal unsupported state;
-- no uncaught page exception/unhandled rejection;
-- no unexpected console error;
-- actual backend displayed/queryable;
-- canvas has valid positive internal dimensions;
-- resize and high-DPR changes do not corrupt state;
-- hidden/resume does not duplicate frame loop;
-- renderer dispose/reinitialize does not duplicate listeners/resources;
-- WebGPU initialization failures are surfaced;
-- device loss has tested recovery/terminal error path once implemented.
+- Bare `/` lands directly on `astral-chart` with zero uncaught exceptions or console errors;
+- WebGL2 primary path and Canvas 2D fallback (`?backend=canvas2d`) render cleanly;
+- WebGL2 context loss publishes a truthful recoverable alert and restores cleanly on context restore;
+- Resize and high-DPR changes do not corrupt state or expose layer seams;
+- Hidden tabs (`document.hidden === true`) pause draws; reduced motion (`?rm=1`) pauses stationary idle draws.
 
-Evidence: Playwright/runtime-status output plus screenshots/logs on relevant checkpoints.
+## Gate C — universe & asset integrity
 
-## Gate C — physics/numerical correctness
+- Universe graph validates cleanly (10 scenes, 3 scales, connected parent/child/sibling links, valid hotspot anchors);
+- Single active scene in GPU memory at rest (`uploadedTextureCount <= 5`, `<= 26 MB` VRAM on `balanced`);
+- Rapid interrupted navigation leaks zero textures;
+- 25-hop traversal soak maintains bounded texture count, VRAM, and JS heap.
 
-Cumulative from M2:
+## Gate D — performance & adaptive quality
 
-- one centralized unit convention (`r_g=GM/c^2`, geometric `M=1` in normalized Schwarzschild core);
-- landmarks tested: horizon `2`, photon sphere `3`, ISCO `6`, critical impact parameter `3 sqrt(3)`;
-- static-observer tetrad/local-ray mapping satisfies null constraint;
-- radial capture/escape pass;
-- weak-field deflection approaches `4M/b` in valid regime;
-- critical-boundary behavior captured by reference corpus;
-- Schwarzschild rotational/spherical symmetry tests pass;
-- CPU reference fixtures have convergence metadata;
-- GPU selected rays agree within quantity-specific f32 tolerances;
-- disk crossings converge under tighter settings from M3;
-- frequency shift uses invariant `-k·u` and analytic static redshift test from M4;
-- face-on symmetry/inclined Doppler ordering pass;
-- normalized mass scale-invariance test passes;
-- `MAX_STEPS`, non-finite, invalid state remain explicit;
-- no scientific equation duplicated inconsistently across UI/shader/reference modules.
+- `QualityController` enforces `4 s` downgrade and `8 s` upgrade hysteresis without oscillation and preserves manual overrides across transitions;
+- Native DPR is capped by quality tier policy;
+- Frame pacing (`rAF p95`, `CPU p95`, long tasks) is measured with explicit backend, tier, and viewport metadata.
 
-M8 adds numerical/LUT equivalence. M9 adds Kerr spin-zero and prograde/retrograde reference gates.
+## Gate E — accessibility & responsive UX
 
-## Gate D — visual correctness
+- Full keyboard traversal (`K` Wayfinder, `Escape` dismiss/Up, `H` Hide-UI, arrows/`+`/`-`/`0` camera);
+- Zero WCAG/ARIA audit violations on main stage and dialogs;
+- Persistent `#atlas-alerts` remains visible outside `.atlas-hud` even when Hide-UI is active;
+- Zero horizontal overflow across `1280×800`, `1920×800`, `768×1024`, `390×844`, and `844×390`;
+- Mobile touch targets `>= 44×44 px`.
 
-- deterministic seeds/time/camera/viewport/render scale for goldens;
-- golden metadata records browser/backend/quality;
-- diagnostic camera ray baseline from M1;
-- Schwarzschild lensing baseline from M2;
-- direct/higher-order disk scenes from M3;
-- redshift/Doppler scene from M4;
-- HDR/tone/bloom scenes from M5;
-- debug views expose classification/steps and later required quantities;
-- image thresholds explicit; goldens never auto-updated merely to green CI;
-- physics probes accompany visually sensitive GR changes.
+## Gate F — security & deployment
 
-## Gate E — performance/resource health
-
-From M6 onward:
-
-- benchmark preset, internal dimensions, effective DPR/render scale, backend, browser/hardware, quality parameters recorded;
-- shader/pipeline warmup separated from steady-state samples;
-- median + p95/p99 frame times reported, GPU timestamps when genuinely supported;
-- native DPR capped by policy;
-- dynamic-resolution controller uses hysteresis and does not oscillate in test scenarios;
-- moving/settling/stationary quality behavior tested;
-- before/after evidence for claimed optimization;
-- physics/visual tolerance revalidated after performance changes;
-- render-target/LUT/history memory impact documented for large additions;
-- hidden tab throttling is not misclassified as GPU benchmark result.
-
-## Gate F — compatibility/degradation
-
-- primary current Chromium desktop WebGPU path tested during development when environment supports it;
-- `WebGPURenderer` WebGL2 fallback behavior tested only for features that genuinely support it;
-- unsupported browser receives useful message, never blank canvas;
-- WebGPU-only compute/storage features have explicit capability gating;
-- touch/pointer/keyboard smoke before release;
-- portrait/landscape/high-DPR behavior before release;
-- HTTPS production context verified;
-- OffscreenCanvas/Worker/SAB features, if introduced, have capability/deployment checks rather than assumptions.
-
-## Gate G — resilience/security/provenance
-
-- invalid presets/state fail safely;
-- user state cannot inject JS/shader source;
-- LUT/assets validate schema/checksum where specified;
-- device-loss/backend recovery uses generation-safe lifecycle;
-- no automatic remote telemetry/adapter-data upload;
-- external dependencies/assets/data have license/provenance record;
-- adapted external code preserves required notices;
-- no unknown-provenance production asset;
-- no secret/API key required or bundled for core app.
-
-## Gate H — product integrity/accessibility
-
-- Scientific and Cinematic controls visibly separated;
-- control names/units match implemented equations;
-- mass normalized/physical behavior explained correctly;
-- unsupported future controls disabled rather than simulated deceptively;
-- controls keyboard accessible and visibly labeled;
-- mobile touch targets/gesture conflicts tested;
-- canvas has textual explanation/current state outside bitmap;
-- error/status states accessible without color alone.
-
-## Gate I — release readiness
-
-M11 only:
-
-- Gates A–H pass or explicitly documented user-visible limitations accepted;
-- clean production build/deployment verified from fresh checkout;
-- browser/mobile compatibility matrix current;
-- final benchmark report current;
-- production presets and help text complete;
-- diagnostic/debug-only controls cannot silently alter Scientific output;
-- license/NOTICE/provenance audit complete;
-- known Critical/High defects = 0;
-- deferred environment gates resolved or explicitly accepted as release limitations;
-- `.agent/STATE.md` records release commit and evidence.
+- Zero `innerHTML` / dynamic HTML parsing;
+- Production bundle ships zero global test hooks (`check:no-test-hook`);
+- SPA deep-link fallback (`public/_redirects`, `vercel.json`, `public/404.html`) serves shell for routes and 404 for missing assets (`.js`, `.webp`, `.avif`, `.woff2`, `.ktx2`).
 
 ## Severity policy
 
-- **Critical:** crash/data/security issue, renderer unusable, gross scientific falsehood across ordinary output. Blocks checkpoint/release.
-- **High:** major physics/rendering error, large regression, broken primary control/backend, hidden numerical failure. Blocks milestone.
+- **Critical:** crash/security issue, renderer unusable, leaked test hook in production bundle. Blocks release.
+- **High:** broken navigation/fallback/a11y, texture/VRAM leak, regression in core scene rendering. Blocks change completion.
 - **Medium:** meaningful defect with workaround/limited scope. Must be tracked.
 - **Low:** polish/documentation/minor edge case. Track or fix opportunistically.
-
-Do not downgrade severity merely to advance milestone.
