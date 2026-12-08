@@ -24,8 +24,85 @@ export interface ScreenPoint {
   readonly y: number;
 }
 
+export const DEFAULT_LAYER_TEX_ASPECT = 16 / 9;
+
+export interface LayerTransformOptions {
+  /** Layer overscan multiplier (defaults to `1.0`). */
+  readonly overscan?: number;
+  /** Texture aspect ratio `width / height` (defaults to `16 / 9`). */
+  readonly texAspect?: number;
+  /** Optional subtle idle drift amplitude in normalized viewport units (defaults to `0`). */
+  readonly idleAmplitude?: number;
+  /** Optional idle oscillation period in seconds (defaults to `12`). */
+  readonly idlePeriodSec?: number;
+  /** Render clock time in seconds (defaults to `0`). */
+  readonly timeSec?: number;
+  /** Whether ambient idle drift is active (defaults to `false`). */
+  readonly ambientDrift?: boolean;
+}
+
+export interface LayerTransform {
+  readonly scaleX: number;
+  readonly scaleY: number;
+  readonly idleX: number;
+  readonly idleY: number;
+  /** Normalized horizontal shift applied before scaling (`-camX * parallaxFactor + idleX`). */
+  readonly shiftX: number;
+  /** Normalized vertical shift applied before scaling (`-camY * parallaxFactor + idleY`). */
+  readonly shiftY: number;
+}
+
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
+}
+
+/**
+ * Shared 2.5D layer transform used by both `WebGL2Compositor` and
+ * `Canvas2DFallbackCompositor` as well as `Camera25D.worldToScreen` /
+ * `Camera25D.screenToWorld` so hotspot overlays track their host artwork
+ * across all viewport aspect ratios, overscan factors, camera poses, and
+ * ambient drift states.
+ */
+export function computeLayerTransform(
+  camera: Camera25DPose,
+  parallaxFactor: number,
+  viewport: ViewportRect,
+  options: LayerTransformOptions = {}
+): LayerTransform {
+  const w = Math.max(1, viewport.width);
+  const h = Math.max(1, viewport.height);
+  const viewAspect = w / h;
+  const overscan = options.overscan ?? 1;
+  const texAspect = options.texAspect ?? DEFAULT_LAYER_TEX_ASPECT;
+  const idleAmplitude = options.idleAmplitude ?? 0;
+  const idlePeriodSec = options.idlePeriodSec ?? 12;
+  const timeSec = options.timeSec ?? 0;
+  const ambientEnabled = options.ambientDrift === true && idleAmplitude > 0;
+
+  const idleX = ambientEnabled
+    ? Math.sin((timeSec * Math.PI * 2) / Math.max(4, idlePeriodSec)) * idleAmplitude
+    : 0;
+  const idleY = ambientEnabled
+    ? Math.cos((timeSec * Math.PI * 2) / Math.max(4, idlePeriodSec * 1.3)) * idleAmplitude * 0.7
+    : 0;
+
+  const scale = overscan * (1 + (camera.zoom - 1) * (0.55 + parallaxFactor * 0.45));
+  const isSquareSprite = texAspect <= 1.05;
+  const scaleX = isSquareSprite
+    ? scale * Math.min(1, texAspect / viewAspect)
+    : scale * Math.max(1, texAspect / viewAspect);
+  const scaleY = isSquareSprite
+    ? scale * Math.min(1, viewAspect / texAspect)
+    : scale * Math.max(1, viewAspect / texAspect);
+
+  return {
+    scaleX,
+    scaleY,
+    idleX,
+    idleY,
+    shiftX: -camera.x * parallaxFactor + idleX,
+    shiftY: -camera.y * parallaxFactor + idleY
+  };
 }
 
 /**
@@ -170,16 +247,18 @@ export class Camera25D {
 
   /**
    * Project a normalized scene point `[0, 1] x [0, 1]` on a layer with
-   * `parallaxFactor` into CSS/canvas screen pixels.
+   * `parallaxFactor` (and optional host-layer transform parameters) into
+   * CSS/canvas screen pixels using the exact compositor layer transform.
    */
   worldToScreen(
     point: NormalizedPoint,
     parallaxFactor: number,
-    viewport: ViewportRect
+    viewport: ViewportRect,
+    layer?: LayerTransformOptions
   ): ScreenPoint {
-    const layerScale = 1 + (this.current.zoom - 1) * (0.55 + parallaxFactor * 0.45);
-    const cx = (point.x - 0.5 - this.current.x * parallaxFactor) * layerScale + 0.5;
-    const cy = (point.y - 0.5 - this.current.y * parallaxFactor) * layerScale + 0.5;
+    const t = computeLayerTransform(this.current, parallaxFactor, viewport, layer);
+    const cx = (point.x - 0.5 + t.shiftX) * t.scaleX + 0.5;
+    const cy = (point.y - 0.5 + t.shiftY) * t.scaleY + 0.5;
     return {
       x: cx * viewport.width,
       y: cy * viewport.height
@@ -191,13 +270,14 @@ export class Camera25D {
     screenX: number,
     screenY: number,
     parallaxFactor: number,
-    viewport: ViewportRect
+    viewport: ViewportRect,
+    layer?: LayerTransformOptions
   ): NormalizedPoint {
     const w = Math.max(1, viewport.width);
     const h = Math.max(1, viewport.height);
-    const layerScale = 1 + (this.current.zoom - 1) * (0.55 + parallaxFactor * 0.45);
-    const nx = (screenX / w - 0.5) / layerScale + 0.5 + this.current.x * parallaxFactor;
-    const ny = (screenY / h - 0.5) / layerScale + 0.5 + this.current.y * parallaxFactor;
+    const t = computeLayerTransform(this.current, parallaxFactor, viewport, layer);
+    const nx = (screenX / w - 0.5) / t.scaleX + 0.5 - t.shiftX;
+    const ny = (screenY / h - 0.5) / t.scaleY + 0.5 - t.shiftY;
     return { x: nx, y: ny };
   }
 }

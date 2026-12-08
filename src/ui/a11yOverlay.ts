@@ -6,18 +6,28 @@
  * with >= 44 px touch targets and an `aria-live="polite"` arrival announcer.
  */
 
-import type { Camera25D, ViewportRect } from '../engine/camera25d.js';
-import type { CosmicScale, SceneHotspot, UniverseNode } from '../universe/schema.js';
+import {
+  DEFAULT_LAYER_TEX_ASPECT,
+  type Camera25D,
+  type ViewportRect
+} from '../engine/camera25d.js';
+import type { CosmicScale, SceneHotspot, SceneLayer, UniverseNode } from '../universe/schema.js';
 
 export interface A11yOverlayOptions {
   readonly onNavigate: (targetNodeId: string) => void;
   readonly onSelectHotspot?: (hotspotId: string | null) => void;
+  readonly getAssetAspect?: (assetId: string) => number | undefined;
+}
+
+export interface OverlayFrameState {
+  readonly timeSec?: number;
+  readonly ambientDrift?: boolean;
 }
 
 export interface A11yOverlayHandle {
   readonly root: HTMLElement;
   setNode(node: UniverseNode): void;
-  updatePositions(camera: Camera25D, viewport: ViewportRect): void;
+  updatePositions(camera: Camera25D, viewport: ViewportRect, frame?: OverlayFrameState): void;
   announceArrival(node: UniverseNode): void;
   setHidden(hidden: boolean): void;
   dispose(): void;
@@ -26,8 +36,36 @@ export interface A11yOverlayHandle {
 interface WaypointEntry {
   readonly hotspot: SceneHotspot;
   readonly button: HTMLButtonElement;
+  readonly overscan: number;
+  readonly texAspect: number;
+  readonly idleAmplitude: number;
+  readonly idlePeriodSec: number;
   lastX: number;
   lastY: number;
+}
+
+function resolveHostLayer(node: UniverseNode, hotspot: SceneHotspot): SceneLayer | undefined {
+  let exactMatch: SceneLayer | undefined;
+  for (const layer of node.layers) {
+    if (Math.abs(layer.parallaxFactor - hotspot.parallaxFactor) < 1e-4) {
+      if (layer.role === 'hero-primary' || layer.role === 'mid-structure') {
+        return layer;
+      }
+      exactMatch ??= layer;
+    }
+  }
+  if (exactMatch) return exactMatch;
+
+  let closest: SceneLayer | undefined;
+  let bestDelta = Number.POSITIVE_INFINITY;
+  for (const layer of node.layers) {
+    const delta = Math.abs(layer.parallaxFactor - hotspot.parallaxFactor);
+    if (delta < bestDelta) {
+      bestDelta = delta;
+      closest = layer;
+    }
+  }
+  return closest;
 }
 
 const SCALE_DISPLAY: Readonly<Record<CosmicScale, string>> = {
@@ -86,17 +124,30 @@ export function createA11yOverlay(options: A11yOverlayOptions): A11yOverlayHandl
         options.onSelectHotspot?.(hotspot.id);
       });
 
+      const hostLayer = resolveHostLayer(node, hotspot);
+      const texAspect = hostLayer
+        ? (options.getAssetAspect?.(hostLayer.assetId) ?? DEFAULT_LAYER_TEX_ASPECT)
+        : DEFAULT_LAYER_TEX_ASPECT;
+
       nav.append(btn);
       entries.push({
         hotspot,
         button: btn,
+        overscan: hostLayer?.overscan ?? 1,
+        texAspect,
+        idleAmplitude: hostLayer?.idleAmplitude ?? 0,
+        idlePeriodSec: hostLayer?.idlePeriodSec ?? 12,
         lastX: Number.NaN,
         lastY: Number.NaN
       });
     }
   };
 
-  const updatePositions = (camera: Camera25D, viewport: ViewportRect): void => {
+  const updatePositions = (
+    camera: Camera25D,
+    viewport: ViewportRect,
+    frame?: OverlayFrameState
+  ): void => {
     if (entries.length === 0 || viewport.width <= 0 || viewport.height <= 0) return;
     const minX = 48;
     const maxX = Math.max(minX, viewport.width - 48);
@@ -104,7 +155,19 @@ export function createA11yOverlay(options: A11yOverlayOptions): A11yOverlayHandl
     const maxY = Math.max(minY, viewport.height - 116);
 
     for (const entry of entries) {
-      const pt = camera.worldToScreen(entry.hotspot.anchor, entry.hotspot.parallaxFactor, viewport);
+      const pt = camera.worldToScreen(
+        entry.hotspot.anchor,
+        entry.hotspot.parallaxFactor,
+        viewport,
+        {
+          overscan: entry.overscan,
+          texAspect: entry.texAspect,
+          idleAmplitude: entry.idleAmplitude,
+          idlePeriodSec: entry.idlePeriodSec,
+          ...(frame?.timeSec !== undefined ? { timeSec: frame.timeSec } : {}),
+          ...(frame?.ambientDrift !== undefined ? { ambientDrift: frame.ambientDrift } : {})
+        }
+      );
       const clampedX = Math.round(Math.min(maxX, Math.max(minX, pt.x)));
       const clampedY = Math.round(Math.min(maxY, Math.max(minY, pt.y)));
       if (clampedX !== entry.lastX || clampedY !== entry.lastY) {

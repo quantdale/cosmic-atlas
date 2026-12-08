@@ -8,6 +8,7 @@
  */
 
 import type { BlendMode, QualityTier, ShaderAccent } from '../universe/schema.js';
+import { computeLayerTransform } from './camera25d.js';
 import type {
   CompositorLayerInput,
   CompositorRenderState,
@@ -373,31 +374,23 @@ export class WebGL2Compositor implements LayerCompositor {
 
     for (const layer of scene.layers) {
       this.applyBlend(layer.blendMode);
-      const idleX =
-        disableAmbient || layer.idleAmplitude <= 0
-          ? 0
-          : Math.sin((timeSec * Math.PI * 2) / Math.max(4, layer.idlePeriodSec)) *
-            layer.idleAmplitude;
-      const idleY =
-        disableAmbient || layer.idleAmplitude <= 0
-          ? 0
-          : Math.cos((timeSec * Math.PI * 2) / Math.max(4, layer.idlePeriodSec * 1.3)) *
-            layer.idleAmplitude *
-            0.7;
+      const t = computeLayerTransform(
+        { x: camX, y: camY, zoom: camZoom },
+        layer.parallaxFactor,
+        { width: this.canvas.width, height: this.canvas.height },
+        {
+          overscan: layer.overscan,
+          texAspect: layer.texAspect,
+          idleAmplitude: layer.idleAmplitude,
+          idlePeriodSec: layer.idlePeriodSec,
+          timeSec,
+          ambientDrift: !disableAmbient
+        }
+      );
+      const offX = t.shiftX * 2.0 * t.scaleX;
+      const offY = -t.shiftY * 2.0 * t.scaleY;
 
-      const viewAspect = this.canvas.width / Math.max(1, this.canvas.height);
-      const scale = layer.overscan * (1 + (camZoom - 1) * (0.55 + layer.parallaxFactor * 0.45));
-      const isSquareSprite = layer.texAspect <= 1.05;
-      const scaleX = isSquareSprite
-        ? scale * Math.min(1, layer.texAspect / viewAspect)
-        : scale * Math.max(1, layer.texAspect / viewAspect);
-      const scaleY = isSquareSprite
-        ? scale * Math.min(1, viewAspect / layer.texAspect)
-        : scale * Math.max(1, viewAspect / layer.texAspect);
-      const offX = (-camX * layer.parallaxFactor + idleX) * 2.0 * scaleX;
-      const offY = (camY * layer.parallaxFactor - idleY) * 2.0 * scaleY;
-
-      gl.uniform4f(this.uTransform, offX, offY, scaleX, scaleY);
+      gl.uniform4f(this.uTransform, offX, offY, t.scaleX, t.scaleY);
       gl.uniform1f(this.uOpacity, layer.opacity * alphaMul);
       gl.uniform1i(this.uAccent, disableAmbient ? 0 : layer.accentCode);
       gl.uniform1f(this.uTime, timeSec);

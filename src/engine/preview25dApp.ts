@@ -322,6 +322,10 @@ export async function createCosmicAtlasApp(root: HTMLElement): Promise<{ dispose
       },
       onSelectHotspot: (hotspotId) => {
         navigator.selectHotspot(hotspotId);
+      },
+      getAssetAspect: (assetId) => {
+        const entry = assetManager.getEntry(assetId);
+        return entry ? entry.master.width / Math.max(1, entry.master.height) : undefined;
       }
     });
 
@@ -428,6 +432,11 @@ export async function createCosmicAtlasApp(root: HTMLElement): Promise<{ dispose
     });
   }
 
+  const getOverlayFrame = (timeSec: number) => ({
+    timeSec,
+    ambientDrift: !quality.snapshot.reducedMotion && quality.snapshot.ambientDrift
+  });
+
   const applySize = (): void => {
     const vp = getViewport();
     const sized = computeInternalRenderSize(
@@ -444,7 +453,7 @@ export async function createCosmicAtlasApp(root: HTMLElement): Promise<{ dispose
       }
     );
     if (sized) compositor.resize(sized.width, sized.height);
-    a11yOverlay?.updatePositions(camera, vp);
+    a11yOverlay?.updatePositions(camera, vp, getOverlayFrame(performance.now() / 1000));
     requestRender();
   };
 
@@ -470,7 +479,7 @@ export async function createCosmicAtlasApp(root: HTMLElement): Promise<{ dispose
     if (a11yOverlay && lastOverlayNodeId !== activeNode.id) {
       lastOverlayNodeId = activeNode.id;
       a11yOverlay.setNode(activeNode);
-      a11yOverlay.updatePositions(camera, getViewport());
+      a11yOverlay.updatePositions(camera, getViewport(), getOverlayFrame(performance.now() / 1000));
       a11yOverlay.announceArrival(activeNode);
     }
     requestRender();
@@ -534,13 +543,14 @@ export async function createCosmicAtlasApp(root: HTMLElement): Promise<{ dispose
         }
       }
 
+      const timeSec = now / 1000;
       const node = navigator.getNode(navigator.snapshot.activeNodeId);
       compositor.render({
         primarySceneId: node.id,
         primaryCamera: camera.pose,
         particleDensity: node.particleDensity,
         particleCap: quality.snapshot.budget.maxParticles,
-        timeSec: now / 1000,
+        timeSec,
         reducedMotion: quality.snapshot.reducedMotion,
         ambientDrift: quality.snapshot.ambientDrift,
         ...(transRender ? { transition: transRender } : {})
@@ -548,7 +558,7 @@ export async function createCosmicAtlasApp(root: HTMLElement): Promise<{ dispose
       needsRender = false;
 
       if (a11yOverlay) {
-        a11yOverlay.updatePositions(camera, getViewport());
+        a11yOverlay.updatePositions(camera, getViewport(), getOverlayFrame(timeSec));
       }
 
       const cpuMs = performance.now() - cpuStart;
@@ -573,7 +583,7 @@ export async function createCosmicAtlasApp(root: HTMLElement): Promise<{ dispose
   if (a11yOverlay && lastOverlayNodeId !== initialNode.id) {
     lastOverlayNodeId = initialNode.id;
     a11yOverlay.setNode(initialNode);
-    a11yOverlay.updatePositions(camera, getViewport());
+    a11yOverlay.updatePositions(camera, getViewport(), getOverlayFrame(performance.now() / 1000));
   }
   requestRender();
   rafId = requestAnimationFrame(tick);

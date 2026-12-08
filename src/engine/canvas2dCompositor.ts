@@ -7,6 +7,7 @@
  */
 
 import type { QualityTier } from '../universe/schema.js';
+import { computeLayerTransform } from './camera25d.js';
 import type {
   CompositorLayerInput,
   CompositorRenderState,
@@ -92,32 +93,24 @@ export class Canvas2DFallbackCompositor implements LayerCompositor {
     let draws = 0;
 
     for (const layer of scene.layers) {
-      const idleX =
-        disableAmbient || layer.idleAmplitude <= 0
-          ? 0
-          : Math.sin((timeSec * Math.PI * 2) / Math.max(4, layer.idlePeriodSec)) *
-            layer.idleAmplitude;
-      const idleY =
-        disableAmbient || layer.idleAmplitude <= 0
-          ? 0
-          : Math.cos((timeSec * Math.PI * 2) / Math.max(4, layer.idlePeriodSec * 1.3)) *
-            layer.idleAmplitude *
-            0.7;
-
-      const viewAspect = w / Math.max(1, h);
       const texAspect = layer.bitmap.width / Math.max(1, layer.bitmap.height);
-      const scale = layer.overscan * (1 + (camZoom - 1) * (0.55 + layer.parallaxFactor * 0.45));
-      const isSquareSprite = texAspect <= 1.05;
-      const scaleX = isSquareSprite
-        ? scale * Math.min(1, texAspect / viewAspect)
-        : scale * Math.max(1, texAspect / viewAspect);
-      const scaleY = isSquareSprite
-        ? scale * Math.min(1, viewAspect / texAspect)
-        : scale * Math.max(1, viewAspect / texAspect);
-      const dw = w * scaleX;
-      const dh = h * scaleY;
-      const dx = (w - dw) * 0.5 + (-camX * layer.parallaxFactor + idleX) * dw;
-      const dy = (h - dh) * 0.5 + (-camY * layer.parallaxFactor + idleY) * dh;
+      const t = computeLayerTransform(
+        { x: camX, y: camY, zoom: camZoom },
+        layer.parallaxFactor,
+        { width: w, height: h },
+        {
+          overscan: layer.overscan,
+          texAspect,
+          idleAmplitude: layer.idleAmplitude,
+          idlePeriodSec: layer.idlePeriodSec,
+          timeSec,
+          ambientDrift: !disableAmbient
+        }
+      );
+      const dw = w * t.scaleX;
+      const dh = h * t.scaleY;
+      const dx = (w - dw) * 0.5 + t.shiftX * dw;
+      const dy = (h - dh) * 0.5 + t.shiftY * dh;
 
       ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity * alphaMul));
       ctx.globalCompositeOperation =

@@ -145,6 +145,6 @@ All four §7 confirmation criteria passed on real Vertical Slice artwork (`astra
    - **Playwright WebKit (`balanced`):** startup `678 ms`, `rAF p95 = 24.0 ms`, `CPU p95 = 1.00 ms`, `longTasks = 0`, `VRAM = 9.84 MB`, `0` errors.
 2. **Alpha & fallback parity:** Aspect-preserving cover (16:9 backdrops) and contain (1:1 heroes/glows) verified across `1280×800`, `1920×800`, `390×844`, and forced Canvas 2D fallback (`?backend=canvas2d`) with visually indistinguishable output and zero halos, clipping, or exposed borders.
 3. **Context restoration & VRAM discipline:** 15-hop soak + rapid cancellation returned `uploadedTextureCount = 4` (`0` leaked textures); simulated `webglcontextlost`/`webglcontextrestored` and aborted network fetches recovered cleanly with truthful error publication.
-4. **Bounded engineering complexity:** Core compositor stack (`src/engine/{webgl2Compositor,canvas2dCompositor,compositorFactory,types}.ts`) measures **`917 LOC`** (`902 LOC` at Change 2 confirmation; `<= 1,500 LOC` ceiling).
+4. **Bounded engineering complexity:** Core compositor stack (`src/engine/{webgl2Compositor,canvas2dCompositor,compositorFactory,types}.ts`) measures **`903 LOC`** (`902 LOC` at Change 2 confirmation; `<= 1,500 LOC` ceiling).
 
 **Decision locked:** Zero-dependency `WebGL2Compositor` + `Canvas2DFallbackCompositor` is **Accepted** for Changes 3–6.
