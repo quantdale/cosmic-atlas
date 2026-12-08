@@ -458,6 +458,71 @@
   gap: 8px;
 }
 
+/* Topmost Fatal Startup Error Overlay (#atlas-fatal-error) */
+.atlas-fatal-error {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(5, 6, 12, 0.96);
+  color: var(--atlas-text, #f2f5ff);
+  font-family: var(--font-ui, system-ui, -apple-system, sans-serif);
+}
+
+.atlas-fatal-card {
+  width: min(460px, 100%);
+  padding: 24px;
+  border: 1px solid rgba(255, 157, 157, 0.55);
+  border-radius: var(--r-3, 14px);
+  background: var(--atlas-surface, #111420);
+  box-shadow: var(--shadow-2, 0 18px 48px rgba(0, 0, 0, 0.55));
+}
+
+.atlas-fatal-card h1 {
+  margin: 0 0 10px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--atlas-err, #ff9d9d);
+}
+
+.atlas-fatal-message {
+  margin: 0 0 18px;
+  font-size: var(--fs-sm, 14px);
+  line-height: 1.5;
+  color: var(--atlas-text, #f2f5ff);
+  word-break: break-word;
+}
+
+.atlas-fatal-retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--atlas-accent, #ffc876);
+  border-radius: var(--r-pill, 999px);
+  background: var(--atlas-accent, #ffc876);
+  color: var(--atlas-accent-ink, #090b12);
+  font-size: var(--fs-sm, 14px);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.atlas-fatal-retry:hover {
+  background: #ffd694;
+  border-color: #ffd694;
+}
+
+.atlas-fatal-retry:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
 /* Settings Popover Sheet */
 .atlas-settings-sheet {
   position: fixed;

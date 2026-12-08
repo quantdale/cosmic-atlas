@@ -54,4 +54,26 @@ describe('check-no-test-hook (F-02)', () => {
     expect(res.status).toBe(1);
     expect(res.stderr).toContain('__ATLAS_TEST_HOOKS_OPT_IN__');
   });
+
+  it('fails when SyntheticAssetManager is bundled into production output', () => {
+    const res = runCheck('class SyntheticAssetManager{}export{SyntheticAssetManager};');
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain('SyntheticAssetManager');
+  });
+
+  it('fails when createSyntheticTestGraph is bundled into production output', () => {
+    const res = runCheck(
+      'function createSyntheticTestGraph(){return null}export{createSyntheticTestGraph};'
+    );
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain('createSyntheticTestGraph');
+  });
+
+  it('fails when synthetic query mode string literal is bundled into production output', () => {
+    const res = runCheck(
+      'const s=new URLSearchParams(location.search).get("synthetic")==="1";export{s};'
+    );
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain('?synthetic=1');
+  });
 });

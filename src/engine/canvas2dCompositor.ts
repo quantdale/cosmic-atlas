@@ -33,6 +33,8 @@ export class Canvas2DFallbackCompositor implements LayerCompositor {
 
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
+  private scratchCanvas: HTMLCanvasElement | null = null;
+  private scratchCtx: CanvasRenderingContext2D | null = null;
   private readonly scenes = new Map<string, StoredScene2D>();
   private lastDrawCalls = 0;
   private disposed = false;
@@ -78,7 +80,31 @@ export class Canvas2DFallbackCompositor implements LayerCompositor {
     }
   }
 
+  private ensureScratchTarget(w: number, h: number): CanvasRenderingContext2D | null {
+    if (w <= 0 || h <= 0 || typeof document === 'undefined') return null;
+    if (!this.scratchCanvas || !this.scratchCtx) {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      if (!ctx) return null;
+      this.scratchCanvas = canvas;
+      this.scratchCtx = ctx;
+    }
+    if (this.scratchCanvas.width !== w) this.scratchCanvas.width = w;
+    if (this.scratchCanvas.height !== h) this.scratchCanvas.height = h;
+    return this.scratchCtx;
+  }
+
+  private releaseScratchTarget(): void {
+    if (this.scratchCanvas) {
+      this.scratchCanvas.width = 0;
+      this.scratchCanvas.height = 0;
+    }
+    this.scratchCanvas = null;
+    this.scratchCtx = null;
+  }
+
   private drawScene(
+    ctx: CanvasRenderingContext2D,
     scene: StoredScene2D,
     camX: number,
     camY: number,
@@ -87,7 +113,6 @@ export class Canvas2DFallbackCompositor implements LayerCompositor {
     timeSec: number,
     disableAmbient: boolean
   ): number {
-    const ctx = this.ctx;
     const w = this.canvas.width;
     const h = this.canvas.height;
     let draws = 0;
@@ -152,6 +177,7 @@ export class Canvas2DFallbackCompositor implements LayerCompositor {
         const ax = (state.transition.anchor.x - 0.5) * (state.reducedMotion ? 0 : t * 0.14);
         const ay = (state.transition.anchor.y - 0.5) * (state.reducedMotion ? 0 : t * 0.14);
         draws += this.drawScene(
+          ctx,
           outgoing,
           state.transition.outgoingCamera.x + ax,
           state.transition.outgoingCamera.y + ay,
@@ -162,32 +188,63 @@ export class Canvas2DFallbackCompositor implements LayerCompositor {
         );
       }
       if (primary) {
+        const inZoom = Math.max(
+          1.0,
+          state.reducedMotion
+            ? state.primaryCamera.zoom
+            : state.primaryCamera.zoom +
+                (1 - t) * (state.transition.direction === 'in' ? -0.06 : 0.12)
+        );
+        const sctx = outgoing ? this.ensureScratchTarget(w, h) : null;
+        if (outgoing && sctx && this.scratchCanvas) {
+          sctx.globalAlpha = 1;
+          sctx.globalCompositeOperation = 'source-over';
+          sctx.fillStyle = '#05060c';
+          sctx.fillRect(0, 0, w, h);
+          draws += this.drawScene(
+            sctx,
+            primary,
+            state.primaryCamera.x,
+            state.primaryCamera.y,
+            inZoom,
+            1.0,
+            state.timeSec,
+            disableAmbient
+          );
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = t;
+          ctx.drawImage(this.scratchCanvas, 0, 0, w, h);
+          draws += 1;
+        } else {
+          this.releaseScratchTarget();
+          draws += this.drawScene(
+            ctx,
+            primary,
+            state.primaryCamera.x,
+            state.primaryCamera.y,
+            inZoom,
+            t,
+            state.timeSec,
+            disableAmbient
+          );
+        }
+      } else {
+        this.releaseScratchTarget();
+      }
+    } else {
+      this.releaseScratchTarget();
+      if (primary) {
         draws += this.drawScene(
+          ctx,
           primary,
           state.primaryCamera.x,
           state.primaryCamera.y,
-          Math.max(
-            1.0,
-            state.reducedMotion
-              ? state.primaryCamera.zoom
-              : state.primaryCamera.zoom +
-                  (1 - t) * (state.transition.direction === 'in' ? -0.06 : 0.12)
-          ),
-          t,
+          state.primaryCamera.zoom,
+          1.0,
           state.timeSec,
           disableAmbient
         );
       }
-    } else if (primary) {
-      draws += this.drawScene(
-        primary,
-        state.primaryCamera.x,
-        state.primaryCamera.y,
-        state.primaryCamera.zoom,
-        1.0,
-        state.timeSec,
-        disableAmbient
-      );
     }
 
     const count = Math.min(
@@ -243,5 +300,6 @@ export class Canvas2DFallbackCompositor implements LayerCompositor {
     for (const id of [...this.scenes.keys()]) {
       this.unloadScene(id);
     }
+    this.releaseScratchTarget();
   }
 }

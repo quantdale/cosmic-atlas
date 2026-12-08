@@ -45,6 +45,21 @@ const FORBIDDEN_PATTERNS = [
     name: '__ATLAS_TEST_HOOKS_OPT_IN__',
     regex: /\b__ATLAS_TEST_HOOKS_OPT_IN__\b/,
     message: 'leaks the unsubstituted __ATLAS_TEST_HOOKS_OPT_IN__ define'
+  },
+  {
+    name: 'SyntheticAssetManager',
+    regex: /\bSyntheticAssetManager\b/,
+    message: 'bundles test-only SyntheticAssetManager into production output'
+  },
+  {
+    name: 'createSyntheticTestGraph',
+    regex: /\bcreateSyntheticTestGraph\b/,
+    message: 'bundles test-only createSyntheticTestGraph into production output'
+  },
+  {
+    name: 'synthetic-query-mode',
+    regex: /['"]synthetic['"]/,
+    message: 'bundles test-only ?synthetic=1 harness query mode into production output'
   }
 ];
 

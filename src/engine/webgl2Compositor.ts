@@ -40,9 +40,11 @@ interface UploadedScene {
 const LAYER_VS = `#version 300 es
 in vec2 aPos;
 uniform vec4 uTransform; // xy = offset NDC, zw = scale NDC
+uniform float uFlipY;    // 0.0 for ImageBitmap textures, 1.0 for FBO blit
 out vec2 vUv;
 void main() {
-  vUv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);
+  float rawV = 0.5 - aPos.y * 0.5;
+  vUv = vec2(aPos.x * 0.5 + 0.5, mix(rawV, 1.0 - rawV, uFlipY));
   gl_Position = vec4(aPos * uTransform.zw + uTransform.xy, 0.0, 1.0);
 }
 `;
@@ -162,6 +164,7 @@ export class WebGL2Compositor implements LayerCompositor {
   private particleBuf: WebGLBuffer;
 
   private uTransform: WebGLUniformLocation | null = null;
+  private uFlipY: WebGLUniformLocation | null = null;
   private uOpacity: WebGLUniformLocation | null = null;
   private uAccent: WebGLUniformLocation | null = null;
   private uTime: WebGLUniformLocation | null = null;
@@ -169,6 +172,11 @@ export class WebGL2Compositor implements LayerCompositor {
   private uParticleTime: WebGLUniformLocation | null = null;
   private uParticleScale: WebGLUniformLocation | null = null;
   private uParticleAlpha: WebGLUniformLocation | null = null;
+
+  private scratchFbo: WebGLFramebuffer | null = null;
+  private scratchTex: WebGLTexture | null = null;
+  private scratchW = 0;
+  private scratchH = 0;
 
   private readonly scenes = new Map<string, UploadedScene>();
   private readonly lostHandlers = new Set<() => void>();
@@ -180,6 +188,7 @@ export class WebGL2Compositor implements LayerCompositor {
   private readonly handleContextLost = (event: Event): void => {
     event.preventDefault();
     this.contextLostState = true;
+    this.releaseScratchTarget();
     this.scenes.clear();
     for (const fn of this.lostHandlers) fn();
   };
@@ -240,6 +249,7 @@ export class WebGL2Compositor implements LayerCompositor {
     gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
 
     this.uTransform = gl.getUniformLocation(this.layerProg, 'uTransform');
+    this.uFlipY = gl.getUniformLocation(this.layerProg, 'uFlipY');
     this.uOpacity = gl.getUniformLocation(this.layerProg, 'uOpacity');
     this.uAccent = gl.getUniformLocation(this.layerProg, 'uAccent');
     this.uTime = gl.getUniformLocation(this.layerProg, 'uTime');
@@ -358,6 +368,54 @@ export class WebGL2Compositor implements LayerCompositor {
     }
   }
 
+  private ensureScratchTarget(w: number, h: number): boolean {
+    if (w <= 0 || h <= 0) return false;
+    if (this.scratchFbo && this.scratchTex && this.scratchW === w && this.scratchH === h) {
+      return true;
+    }
+    this.releaseScratchTarget();
+    const gl = this.gl;
+    const fbo = gl.createFramebuffer();
+    const tex = gl.createTexture();
+    if (!fbo || !tex) {
+      if (fbo) gl.deleteFramebuffer(fbo);
+      if (tex) gl.deleteTexture(tex);
+      return false;
+    }
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    const complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (!complete) {
+      gl.deleteFramebuffer(fbo);
+      gl.deleteTexture(tex);
+      return false;
+    }
+    this.scratchFbo = fbo;
+    this.scratchTex = tex;
+    this.scratchW = w;
+    this.scratchH = h;
+    return true;
+  }
+
+  private releaseScratchTarget(): void {
+    if (!this.contextLostState) {
+      if (this.scratchFbo) this.gl.deleteFramebuffer(this.scratchFbo);
+      if (this.scratchTex) this.gl.deleteTexture(this.scratchTex);
+    }
+    this.scratchFbo = null;
+    this.scratchTex = null;
+    this.scratchW = 0;
+    this.scratchH = 0;
+  }
+
   private drawScene(
     scene: UploadedScene,
     camX: number,
@@ -370,6 +428,7 @@ export class WebGL2Compositor implements LayerCompositor {
     const gl = this.gl;
     gl.useProgram(this.layerProg);
     gl.bindVertexArray(this.quadVao);
+    gl.uniform1f(this.uFlipY, 0.0);
     let draws = 0;
 
     for (const layer of scene.layers) {
@@ -405,7 +464,9 @@ export class WebGL2Compositor implements LayerCompositor {
   render(state: CompositorRenderState): void {
     if (this.disposed || this.contextLostState) return;
     const gl = this.gl;
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    const w = this.canvas.width;
+    const h = this.canvas.height;
+    gl.viewport(0, 0, w, h);
     gl.clearColor(0.02, 0.024, 0.047, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND);
@@ -437,30 +498,75 @@ export class WebGL2Compositor implements LayerCompositor {
         );
       }
       if (primary) {
-        const inZoom = state.reducedMotion
-          ? state.primaryCamera.zoom
-          : state.primaryCamera.zoom +
-            (1 - t) * (state.transition.direction === 'in' ? -0.06 : 0.12);
+        const inZoom = Math.max(
+          1.0,
+          state.reducedMotion
+            ? state.primaryCamera.zoom
+            : state.primaryCamera.zoom +
+                (1 - t) * (state.transition.direction === 'in' ? -0.06 : 0.12)
+        );
+        if (outgoing && this.ensureScratchTarget(w, h) && this.scratchFbo && this.scratchTex) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, this.scratchFbo);
+          gl.viewport(0, 0, w, h);
+          gl.clearColor(0.02, 0.024, 0.047, 1.0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.colorMask(true, true, true, false);
+          draws += this.drawScene(
+            primary,
+            state.primaryCamera.x,
+            state.primaryCamera.y,
+            inZoom,
+            1.0,
+            state.timeSec,
+            disableAmbient
+          );
+          gl.colorMask(true, true, true, true);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.viewport(0, 0, w, h);
+
+          // Blit composed incoming scene once over outgoing at weight `t`.
+          // LAYER_FS outputs premultiplied `(tex.rgb * t, t)`, so ONE + ONE_MINUS_SRC_ALPHA
+          // produces `t * B_comp + (1 - t) * A_comp` with zero quadratic darkening.
+          gl.useProgram(this.layerProg);
+          gl.bindVertexArray(this.quadVao);
+          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+          gl.uniform4f(this.uTransform, 0, 0, 1, 1);
+          gl.uniform1f(this.uFlipY, 1.0);
+          gl.uniform1f(this.uOpacity, t);
+          gl.uniform1i(this.uAccent, 0);
+          gl.uniform1f(this.uTime, state.timeSec);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, this.scratchTex);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          draws += 1;
+        } else {
+          this.releaseScratchTarget();
+          draws += this.drawScene(
+            primary,
+            state.primaryCamera.x,
+            state.primaryCamera.y,
+            inZoom,
+            t,
+            state.timeSec,
+            disableAmbient
+          );
+        }
+      } else {
+        this.releaseScratchTarget();
+      }
+    } else {
+      this.releaseScratchTarget();
+      if (primary) {
         draws += this.drawScene(
           primary,
           state.primaryCamera.x,
           state.primaryCamera.y,
-          Math.max(1.0, inZoom),
-          t,
+          state.primaryCamera.zoom,
+          1.0,
           state.timeSec,
           disableAmbient
         );
       }
-    } else if (primary) {
-      draws += this.drawScene(
-        primary,
-        state.primaryCamera.x,
-        state.primaryCamera.y,
-        state.primaryCamera.zoom,
-        1.0,
-        state.timeSec,
-        disableAmbient
-      );
     }
 
     // 1-draw-call seeded foreground dust particles
@@ -524,6 +630,7 @@ export class WebGL2Compositor implements LayerCompositor {
     for (const id of [...this.scenes.keys()]) {
       this.unloadScene(id);
     }
+    this.releaseScratchTarget();
     if (!this.contextLostState) {
       const gl = this.gl;
       gl.deleteBuffer(this.quadBuf);

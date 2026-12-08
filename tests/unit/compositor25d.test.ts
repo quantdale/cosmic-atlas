@@ -1,11 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Camera25D } from '../../src/engine/camera25d.js';
 import { Canvas2DFallbackCompositor } from '../../src/engine/canvas2dCompositor.js';
 import type { CompositorLayerInput } from '../../src/engine/types.js';
 
 interface DrawCallRecord {
-  readonly bitmap: ImageBitmap;
+  readonly bitmap: unknown;
   readonly dx: number;
   readonly dy: number;
   readonly dw: number;
@@ -13,6 +13,20 @@ interface DrawCallRecord {
   readonly globalAlpha: number;
   readonly globalCompositeOperation: GlobalCompositeOperation;
 }
+
+const originalDocument = globalThis.document;
+
+afterEach(() => {
+  if (originalDocument === undefined) {
+    Reflect.deleteProperty(globalThis, 'document');
+  } else {
+    Object.defineProperty(globalThis, 'document', {
+      value: originalDocument,
+      configurable: true,
+      writable: true
+    });
+  }
+});
 
 function makeBitmap(id: string): ImageBitmap {
   return {
@@ -101,9 +115,125 @@ describe('Canvas2DFallbackCompositor crossfade opacity (7459757 regression)', ()
     // Outgoing scene must stay at full base opacity (layer.opacity * 1.0), NOT (1 - 0.5)
     expect(drawCalls[0]?.bitmap).toBe(outgoingBitmap);
     expect(drawCalls[0]?.globalAlpha).toBeCloseTo(0.8, 6);
-    // Incoming scene draws over it at layer.opacity * crossfadeAlpha (0.8 * 0.5 = 0.4)
+    // Fallback without document: incoming scene draws directly at layer.opacity * t (0.8 * 0.5 = 0.4)
     expect(drawCalls[1]?.bitmap).toBe(incomingBitmap);
     expect(drawCalls[1]?.globalAlpha).toBeCloseTo(0.4, 6);
+
+    compositor.dispose();
+  });
+
+  it('composes incoming multilayer stack into a lazy scratch canvas at alpha 1.0, blits once at t, and releases scratch on idle', () => {
+    const mainCalls: DrawCallRecord[] = [];
+    const scratchCalls: DrawCallRecord[] = [];
+
+    const makeMockCtx = (calls: DrawCallRecord[]) => {
+      const ctx = {
+        globalAlpha: 1,
+        globalCompositeOperation: 'source-over' as GlobalCompositeOperation,
+        fillStyle: '#000000',
+        fillRect: vi.fn(),
+        drawImage: vi.fn((bitmap: unknown, dx: number, dy: number, dw: number, dh: number) => {
+          calls.push({
+            bitmap,
+            dx,
+            dy,
+            dw,
+            dh,
+            globalAlpha: ctx.globalAlpha,
+            globalCompositeOperation: ctx.globalCompositeOperation
+          });
+        }),
+        beginPath: vi.fn(),
+        arc: vi.fn(),
+        fill: vi.fn()
+      };
+      return ctx;
+    };
+
+    const mainCtx = makeMockCtx(mainCalls);
+    const scratchCtx = makeMockCtx(scratchCalls);
+    const scratchCanvas = {
+      width: 0,
+      height: 0,
+      getContext: vi.fn((kind: string) =>
+        kind === '2d' ? (scratchCtx as unknown as CanvasRenderingContext2D) : null
+      )
+    } as unknown as HTMLCanvasElement;
+
+    Object.defineProperty(globalThis, 'document', {
+      value: {
+        createElement: vi.fn((tag: string) => (tag === 'canvas' ? scratchCanvas : null))
+      },
+      configurable: true,
+      writable: true
+    });
+
+    const mainCanvas = {
+      width: 1280,
+      height: 800,
+      getContext: vi.fn((kind: string) =>
+        kind === '2d' ? (mainCtx as unknown as CanvasRenderingContext2D) : null
+      )
+    } as unknown as HTMLCanvasElement;
+
+    const compositor = new Canvas2DFallbackCompositor(mainCanvas);
+    const outBg = makeBitmap('out-bg');
+    const inBg = makeBitmap('in-bg');
+    const inHero = makeBitmap('in-hero');
+
+    compositor.uploadScene('astral-chart', [makeLayer('out-bg', outBg, 1.0)]);
+    compositor.uploadScene('obsidian-rift', [
+      makeLayer('in-bg', inBg, 1.0),
+      { ...makeLayer('in-hero', inHero, 0.9), blendMode: 'screen' }
+    ]);
+
+    compositor.render({
+      primarySceneId: 'obsidian-rift',
+      primaryCamera: { x: 0, y: 0, zoom: 1 },
+      timeSec: 1.0,
+      reducedMotion: false,
+      ambientDrift: false,
+      particleDensity: 0,
+      particleCap: 0,
+      transition: {
+        outgoingSceneId: 'astral-chart',
+        outgoingCamera: { x: 0, y: 0, zoom: 1 },
+        progress: 0.5,
+        direction: 'in',
+        anchor: { x: 0.5, y: 0.5 }
+      }
+    });
+
+    // Scratch canvas composed both incoming layers at full opacity (alphaMul = 1.0)
+    expect(scratchCanvas.width).toBe(1280);
+    expect(scratchCanvas.height).toBe(800);
+    expect(scratchCalls).toHaveLength(2);
+    expect(scratchCalls[0]?.bitmap).toBe(inBg);
+    expect(scratchCalls[0]?.globalAlpha).toBeCloseTo(1.0, 6);
+    expect(scratchCalls[1]?.bitmap).toBe(inHero);
+    expect(scratchCalls[1]?.globalAlpha).toBeCloseTo(0.9, 6);
+    expect(scratchCalls[1]?.globalCompositeOperation).toBe('screen');
+
+    // Main canvas drew outgoing at 1.0, then blitted scratchCanvas once at globalAlpha = t (0.5)
+    expect(mainCalls).toHaveLength(2);
+    expect(mainCalls[0]?.bitmap).toBe(outBg);
+    expect(mainCalls[0]?.globalAlpha).toBeCloseTo(1.0, 6);
+    expect(mainCalls[1]?.bitmap).toBe(scratchCanvas);
+    expect(mainCalls[1]?.globalAlpha).toBeCloseTo(0.5, 6);
+    expect(mainCalls[1]?.globalCompositeOperation).toBe('source-over');
+
+    // Returning to idle releases the transient scratch canvas immediately
+    compositor.render({
+      primarySceneId: 'obsidian-rift',
+      primaryCamera: { x: 0, y: 0, zoom: 1 },
+      timeSec: 2.0,
+      reducedMotion: false,
+      ambientDrift: false,
+      particleDensity: 0,
+      particleCap: 0
+    });
+    expect(scratchCanvas.width).toBe(0);
+    expect(scratchCanvas.height).toBe(0);
 
     compositor.dispose();
   });

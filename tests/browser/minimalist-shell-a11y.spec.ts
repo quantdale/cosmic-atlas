@@ -219,10 +219,10 @@ test.describe('Minimalist Shell & Full Accessibility (Change 3)', () => {
     await qualitySelect.selectOption('economy');
     await expect(qualitySelect).toBeFocused();
 
-    // Toggle Reduced Motion -> focus stays on the switch and #app gets data-reduced-motion="true"
+    // Keyboard toggle (Space) on Reduced Motion -> focus stays on switch across all engines (F-04)
     const rmSwitch = sheet.getByRole('switch', { name: 'Reduced motion' });
     await rmSwitch.focus();
-    await rmSwitch.click();
+    await page.keyboard.press('Space');
     await expect(rmSwitch).toBeFocused();
     await expect(page.locator('#app')).toHaveAttribute('data-reduced-motion', 'true');
 
@@ -234,6 +234,20 @@ test.describe('Minimalist Shell & Full Accessibility (Change 3)', () => {
     expect(saved.reducedMotion).toBe(true);
 
     // Escape closes Settings and restores focus to Settings button
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    await expect(settingsBtn).toBeFocused();
+
+    // Re-open Settings, disable Reduced Motion, mouse-click Ambient Drift, then Escape ->
+    // focus must still restore cleanly to Settings button even on WebKit mouse-focus rules
+    await settingsBtn.click();
+    await expect(sheet).toBeVisible();
+    await rmSwitch.focus();
+    await page.keyboard.press('Space');
+    await expect(rmSwitch).not.toBeChecked();
+    const driftSwitch = sheet.getByRole('switch', { name: 'Ambient drift' });
+    await driftSwitch.click();
+    await expect(driftSwitch).not.toBeChecked();
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
     await expect(settingsBtn).toBeFocused();

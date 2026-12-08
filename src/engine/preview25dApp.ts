@@ -5,11 +5,11 @@
  */
 
 import '../ui/shell.css';
-import { AssetManager, type DecodedAsset } from '../assets/assetManager.js';
+import { AssetManager } from '../assets/assetManager.js';
 import { computeInternalRenderSize } from './renderSize.js';
 import { ResizeController } from './resizeController.js';
 import { getValidatedLaunchUniverseGraph } from '../universe/catalog.js';
-import type { QualityMode, QualityTier, UniverseGraph } from '../universe/schema.js';
+import type { QualityMode, UniverseGraph } from '../universe/schema.js';
 import { Camera25D } from './camera25d.js';
 import { createLayerCompositor } from './compositorFactory.js';
 import { createInputController, type InputControllerHandle } from './inputController.js';
@@ -25,143 +25,6 @@ import {
 } from '../ui/settingsSheet.js';
 import { createAtlasShell, type AtlasShellHandle } from '../ui/shell.js';
 import { createWayfinder, type WayfinderHandle } from '../ui/wayfinder.js';
-
-function createSyntheticTestGraph(): UniverseGraph {
-  const makeLayers = (prefix: string) => [
-    {
-      id: `${prefix}-bg`,
-      assetId: `${prefix}-bg`,
-      role: 'far-sky' as const,
-      parallaxFactor: 0.08,
-      overscan: 1.2,
-      blendMode: 'normal' as const,
-      shaderAccent: 'none' as const,
-      opacity: 1
-    },
-    {
-      id: `${prefix}-hero`,
-      assetId: `${prefix}-hero`,
-      role: 'hero-primary' as const,
-      parallaxFactor: 0.45,
-      overscan: 1.22,
-      blendMode: 'screen' as const,
-      shaderAccent: prefix === 'eventide-maw' ? ('radial-shimmer' as const) : ('none' as const),
-      opacity: 0.92
-    }
-  ];
-  return {
-    rootId: 'astral-chart',
-    nodes: [
-      {
-        id: 'astral-chart',
-        title: 'The Astral Chart',
-        scale: 'overview',
-        parentId: null,
-        childIds: ['obsidian-rift'],
-        siblingIds: [],
-        accentColor: '#ffc876',
-        shortCaption: 'Overview test scene.',
-        disclosureKind: 'imagined-cosmic-landmark',
-        realWorldInspiration: 'Star charts.',
-        layers: makeLayers('astral-chart'),
-        hotspots: [
-          {
-            id: 'hs-rift',
-            targetNodeId: 'obsidian-rift',
-            label: 'Obsidian Rift',
-            kind: 'child',
-            anchor: { x: 0.62, y: 0.64 },
-            hitRadiusNorm: 0.08,
-            parallaxFactor: 0.45
-          }
-        ],
-        particleDensity: 0.7,
-        defaultCamera: { x: 0, y: 0, zoom: 1.0 },
-        cameraBounds: { maxPanNorm: 0.08, minZoom: 1.0, maxZoom: 1.4 }
-      },
-      {
-        id: 'obsidian-rift',
-        title: 'Obsidian Rift',
-        scale: 'region',
-        parentId: 'astral-chart',
-        childIds: ['eventide-maw'],
-        siblingIds: [],
-        accentColor: '#b88cff',
-        shortCaption: 'Region test scene.',
-        disclosureKind: 'imagined-cosmic-landmark',
-        realWorldInspiration: 'Dark nebulae.',
-        layers: makeLayers('obsidian-rift'),
-        hotspots: [
-          {
-            id: 'hs-maw',
-            targetNodeId: 'eventide-maw',
-            label: 'Eventide Maw',
-            kind: 'child',
-            anchor: { x: 0.44, y: 0.46 },
-            hitRadiusNorm: 0.08,
-            parallaxFactor: 0.45
-          }
-        ],
-        particleDensity: 0.8,
-        defaultCamera: { x: 0, y: 0, zoom: 1.0 },
-        cameraBounds: { maxPanNorm: 0.08, minZoom: 1.0, maxZoom: 1.4 }
-      },
-      {
-        id: 'eventide-maw',
-        title: 'Eventide Maw',
-        scale: 'destination',
-        parentId: 'obsidian-rift',
-        childIds: [],
-        siblingIds: [],
-        accentColor: '#ffbe5c',
-        shortCaption: 'Hero test scene.',
-        disclosureKind: 'imagined-cosmic-landmark',
-        realWorldInspiration: 'Black-hole accretion halos.',
-        layers: makeLayers('eventide-maw'),
-        hotspots: [],
-        particleDensity: 0.8,
-        defaultCamera: { x: 0, y: 0, zoom: 1.0 },
-        cameraBounds: { maxPanNorm: 0.08, minZoom: 1.0, maxZoom: 1.4 }
-      }
-    ]
-  };
-}
-
-class SyntheticAssetManager extends AssetManager {
-  override async loadAssetBitmap(assetId: string, tier: QualityTier): Promise<DecodedAsset> {
-    const oc = document.createElement('canvas');
-    oc.width = 512;
-    oc.height = 512;
-    const ctx = oc.getContext('2d')!;
-    const hue = assetId.includes('eventide') ? 38 : assetId.includes('obsidian') ? 270 : 225;
-    if (assetId.endsWith('-bg')) {
-      const g = ctx.createLinearGradient(0, 0, 512, 512);
-      g.addColorStop(0, `hsl(${hue}, 45%, 10%)`);
-      g.addColorStop(1, '#05060c');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 512, 512);
-    } else {
-      const rg = ctx.createRadialGradient(256, 256, 20, 256, 256, 210);
-      rg.addColorStop(0, `hsla(${hue}, 90%, 66%, 0.9)`);
-      rg.addColorStop(1, `hsla(${hue}, 90%, 40%, 0)`);
-      ctx.fillStyle = rg;
-      ctx.beginPath();
-      ctx.arc(256, 256, 210, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    const bitmap = await createImageBitmap(oc);
-    return {
-      assetId,
-      tier,
-      bitmap,
-      width: 512,
-      height: 512,
-      wireBytes: 24_000,
-      decodedRgbaBytes: 512 * 512 * 4,
-      hasAlpha: !assetId.endsWith('-bg')
-    };
-  }
-}
 
 function parseQualityParam(search: string): QualityMode | null {
   const raw = new URLSearchParams(search).get('tier')?.trim().toLowerCase();
@@ -196,12 +59,15 @@ export async function createCosmicAtlasApp(root: HTMLElement): Promise<{ dispose
   stage.append(canvas);
   root.append(stage);
 
-  const params = new URLSearchParams(window.location.search);
-  const useSynthetic = params.get('synthetic') === '1';
-
+  const allowTestHarness = import.meta.env.DEV || __ATLAS_TEST_HOOKS_OPT_IN__;
+  let useSynthetic = false;
   let graph: UniverseGraph;
   let assetManager: AssetManager;
-  if (useSynthetic) {
+
+  if (allowTestHarness && new URLSearchParams(window.location.search).get('synthetic') === '1') {
+    useSynthetic = true;
+    const { createSyntheticTestGraph, SyntheticAssetManager } =
+      await import('./syntheticHarness.js');
     graph = createSyntheticTestGraph();
     assetManager = new SyntheticAssetManager();
   } else {
@@ -588,7 +454,7 @@ export async function createCosmicAtlasApp(root: HTMLElement): Promise<{ dispose
   requestRender();
   rafId = requestAnimationFrame(tick);
 
-  if (import.meta.env.DEV || __ATLAS_TEST_HOOKS_OPT_IN__) {
+  if (allowTestHarness) {
     Object.assign(window, {
       __ATLAS_APP__: {
         backend,
@@ -624,6 +490,10 @@ export async function createCosmicAtlasApp(root: HTMLElement): Promise<{ dispose
         },
         simulateContextRestore: () => {
           canvas.dispatchEvent(new Event('webglcontextrestored'));
+        },
+        runCrossfadePixelProbe: async (requestedBackend: 'webgl2' | 'canvas2d') => {
+          const { runCrossfadePixelProbe } = await import('./syntheticHarness.js');
+          return runCrossfadePixelProbe(requestedBackend);
         }
       }
     });

@@ -48,11 +48,19 @@ The workflow enforces least-privilege `permissions: { contents: read }`, branch 
    - `tests/browser/compositor-25d.spec.ts`
    - `tests/browser/minimalist-shell-a11y.spec.ts`
    - `tests/browser/universe-10-scenes.spec.ts`
+   - `tests/browser/startup-and-crossfade.spec.ts`
    - `tests/browser/soak-and-perf.spec.ts`
-4. Assert exact executed test count with zero silent skips via `node scripts/check-smoke-coverage.mjs e2e-results.json 11`.
+4. Assert exact executed test count with zero silent skips via `node scripts/check-smoke-coverage.mjs e2e-results.json 13`.
 5. Upload `test-results/` and `playwright-report/` artifacts on failure.
 
-### 2.3 `dependency-review` (`pull_request` only, 15 min timeout)
+### 2.3 `browser-cross-engine` (`ubuntu-latest`, `needs: quality`, matrix: `[firefox, webkit]`, 20 min timeout)
+
+1. Runs lightweight functional browser lanes in parallel for `firefox` and `webkit` (`npx playwright install --with-deps ${{ matrix.browser }}`).
+2. Executes `compositor-25d.spec.ts`, `minimalist-shell-a11y.spec.ts`, `universe-10-scenes.spec.ts`, and `startup-and-crossfade.spec.ts` (`--workers=1`).
+3. Asserts exact executed test count with zero silent skips via `node scripts/check-smoke-coverage.mjs e2e-${{ matrix.browser }}-results.json 10`.
+4. Proves cross-engine functional, accessibility, startup-recovery, and multilayer-crossfade correctness under hosted software rendering; does **NOT** claim desktop GPU frame-pacing or physical Apple Safari hardware verification.
+
+### 2.4 `dependency-review` (`pull_request` only, 15 min timeout)
 
 Runs `actions/dependency-review-action` with `fail-on-scopes: runtime` (verifying Cosmic Atlas remains zero-runtime-dependency). Note: `actions/dependency-review-action` requires **GitHub Dependency Graph** to be enabled in GitHub repository settings; when that repo setting is disabled, the job reports an API/configuration error even though `package.json` ships `"dependencies": {}` and `npm audit --audit-level=high` inside `quality` passes with 0 High/Critical findings. The job is kept intact (never bypassed or removed).
 
@@ -60,15 +68,15 @@ Runs `actions/dependency-review-action` with `fail-on-scopes: runtime` (verifyin
 
 Qualification results follow the platform-agnostic four-tier taxonomy documented in `docs/RELEASE_CERTIFICATION.md` (Owner Amendment v1.2):
 
-- **Hosted CI (`quality` + `browser-smoke`):** Proves Tier 1 deterministic gates and Tier 1/2 headless Chromium software WebGL2 & Canvas 2D execution across all 10 scenes, minimalist shell/accessibility, and 25-hop soak (`11/11`).
-- **Local Multi-Engine Execution (`npm run e2e`, `--project=firefox`, `--project=webkit`):** Adds Tier 2/3 real local browser and engine verification across Chromium/Edge GPU (Fast-4G), Chromium SwiftShader (`economy`), Mozilla Firefox, and Playwright WebKit (Safari-engine proxy only — **never claimed as complete proof of physical Safari compatibility**).
+- **Hosted CI (`quality` + `browser-smoke` + `browser-cross-engine`):** Proves Tier 1 deterministic gates and Tier 1/2 headless Chromium (`13/13`), Firefox (`10/10`), and WebKit (`10/10`) functional execution under software WebGL2 & Canvas 2D across all 10 scenes, minimalist shell/accessibility, startup recovery, multilayer crossfade parity, and 25-hop soak. Hosted WebKit runs are Safari-engine proxy functional checks only — **never claimed as desktop GPU benchmarks or complete proof of physical Safari compatibility**.
+- **Local Multi-Engine Execution (`npm run e2e`, `--project=firefox`, `--project=webkit`):** Adds Tier 2/3 real local browser and desktop GPU performance verification across Chromium/Edge GPU (Fast-4G), Chromium SwiftShader (`economy`), Mozilla Firefox (`15/15`), and Playwright WebKit (`15/15`, Safari-engine proxy only).
 - **Optional Physical-Device Coverage (Tier 4 — Not Required for Release, Unverified):** Physical consumer devices (such as macOS Safari or iOS Safari hardware) cannot run on hosted Linux runners or local Windows hosts; under Owner Amendment v1.2, physical-device testing is optional, unverified supplementary coverage rather than a release blocker, and is never claimed as executed.
 
 ## 4. Build-Time Test Hook Opt-In & URL Overrides
 
-The E2E telemetry hook (`window.__ATLAS_APP__`) is strictly gated behind a build-time define (`import.meta.env.DEV || __ATLAS_TEST_HOOKS_OPT_IN__`), never a runtime query parameter:
+The E2E telemetry hook (`window.__ATLAS_APP__`) and synthetic test harness (`src/engine/syntheticHarness.ts`, `/?synthetic=1`) are strictly gated behind a build-time define (`import.meta.env.DEV || __ATLAS_TEST_HOOKS_OPT_IN__`), never a runtime query parameter:
 
-- `npm run build` defines `__ATLAS_TEST_HOOKS_OPT_IN__ = false`, stripping the hook from production assets. `npm run check:no-test-hook` fails if any production JS bundle contains the hook or unsubstituted define.
+- `npm run build` defines `__ATLAS_TEST_HOOKS_OPT_IN__ = false`, dead-code-eliminating both the global hook and the synthetic harness from production assets. `npm run check:no-test-hook` fails if any production JS bundle contains the hook, synthetic harness symbols, or unsubstituted define.
 - `npm run build:e2e` and `npm run preview:e2e` enable `VITE_ATLAS_TEST_HOOKS=1` for Playwright's managed `webServer` so E2E specs can inspect `ResourceScope`, texture counts, and frame pacing without polluting production builds.
 
 Supported runtime URL parameters:
@@ -81,5 +89,5 @@ Supported runtime URL parameters:
 ## 5. Lockfile, Asset & Truthfulness Rules
 
 - **Lockfile:** CI installs strictly via `npm ci`. No floating `latest` installs.
-- **Assets:** Runtime artwork is generated offline via `tools/asset-pipeline/process_assets.py`, verified against `public/assets/manifest.json` (`requireAccepted: true`), and bounded within the `30 MB` combined cap.
+- **Assets:** Original artwork (32/32 accepted assets) was generated via Antigravity `image-generator` (`gemini-3.1-flash-image`) from `docs/design/prompts/*.md` and deterministically post-processed offline via `tools/asset-pipeline/process_assets.py` (Python + Pillow), verified against `public/assets/manifest.json` (`requireAccepted: true`), and bounded within the `30 MB` combined cap.
 - **Truthfulness:** Every CI job name and release report states only what actually executed. Hosted Linux runs never claim GPU WebGL2 parity or physical Apple Safari verification.

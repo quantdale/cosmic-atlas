@@ -226,7 +226,8 @@ export function createSettingsSheet(options: SettingsSheetOptions): SettingsShee
 
   const closeSheet = (restoreFocus = true): void => {
     if (sheet.hidden) return;
-    const focusWasInside = sheet.contains(document.activeElement);
+    const active = document.activeElement;
+    const focusWasInside = sheet.contains(active) || active === document.body || active === null;
     sheet.hidden = true;
     options.onOpenChange?.(false);
     if (restoreFocus && focusWasInside && triggerEl && triggerEl.isConnected) {

@@ -1,3 +1,17 @@
+## 2026-12-08 — Post-Merge Independent Review Remediation (`fix/post-merge-review-remediation`)
+
+Status: **`QUALIFIED (Platform-Agnostic Browser Capability Basis)` — Ready for Orchestrator Independent Audit**
+Branch: `fix/post-merge-review-remediation` (based on `origin/main` `d65a5bc`).
+
+- **Remediated Findings (Archived OpenSpec Change `remediate-post-merge-review-findings`, `32` Archived / `0` Active):**
+  1. **Fatal Startup Error Visibility (`src/main.ts`, `src/ui/shell.css`, `index.html`):** Exported `renderFatalStartupError` built strictly with `createElement`/`textContent` (zero `innerHTML`), mounting topmost `#atlas-fatal-error` (`role="alert"`, defensive inline `z-index: 9999` fixed layout) above `#app` (`aria-hidden="true"`) with focused `>= 44 px` `Reload Atlas` button and styled `<noscript>` fallback.
+  2. **True Scene-Level Multilayer Crossfade (`src/engine/webgl2Compositor.ts`, `src/engine/canvas2dCompositor.ts`):** Composes incoming multilayer stacks (`normal`, `screen`, `additive`) into a single lazy transient scratch FBO (WebGL2 with `colorMask(true,true,true,false)` + `uFlipY` blit) or scratch `<canvas>` (Canvas 2D) at full alpha before blending once over the outgoing scene at weight `t`, releasing the scratch target immediately on idle/context-loss/dispose (`1,068 LOC` compositor stack `<= 1,500 LOC`).
+  3. **Synthetic Test Harness Isolation (`src/engine/syntheticHarness.ts`, `src/engine/preview25dApp.ts`, `scripts/check-no-test-hook.mjs`):** Moved `createSyntheticTestGraph` and `SyntheticAssetManager` out of `preview25dApp.ts`, gated behind `import.meta.env.DEV || __ATLAS_TEST_HOOKS_OPT_IN__` with dynamic import for Rollup DCE, and extended `check-no-test-hook.mjs` + `tests/unit/checkNoTestHook.test.ts` to forbid synthetic harness symbols in production builds (`dist/assets/index-*.js` = `1` JS chunk, `25.35 kB` gzipped).
+  4. **WebKit Focus Restoration & Hosted Cross-Engine CI (`src/ui/settingsSheet.ts`, `.github/workflows/ci.yml`):** Restored focus cleanly to `Settings` trigger on `Escape` after mouse-clicking checkboxes on WebKit, added `tests/browser/startup-and-crossfade.spec.ts` and `tests/unit/fatalStartup.test.ts`, and added parallel `browser-cross-engine` (`firefox`, `webkit`, `10` tests each with `check-smoke-coverage.mjs`) alongside Chromium `browser-smoke` (`13` tests).
+  5. **Provenance & PR #10 11-Finding Register (`docs/RELEASE_CERTIFICATION.md`, `docs/CI_CD.md`):** Reconciled original `gemini-3.1-flash-image` artwork generation vs. offline Python/Pillow post-processing and documented all 11 PR #10 Codex P2 findings (`6240141926` + 10 `PRRT_...` inline threads).
+- **Next action:** Orchestrator independent audit, commit, PR creation, and hosted CI verification.
+
+---
 ## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Owner Amendment v1.2 Reconciled, All 6 OpenSpec Changes Archived & Pre-Merge Qualified
 
 Status: **`QUALIFIED (Platform-Agnostic Browser Capability Basis)` — Ready for Final Audit & PR #10 Merge**
