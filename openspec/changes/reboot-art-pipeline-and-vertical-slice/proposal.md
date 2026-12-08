@@ -1,7 +1,7 @@
 # Proposal — Art Pipeline & 3-Scene Vertical-Slice Continuation Gate
 
-> **implementation status: NOT STARTED**
-> Phase A planning artifact (`COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`) awaiting explicit Owner Approval at Gate A. No production artwork has been generated or committed.
+> **implementation status: COMPLETE**
+> Gate A approved (`COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`). All 8 tasks implemented, independently audited, and verified on branch `reboot/cosmic-atlas-25d`. All 11 Vertical-Slice Continuation Gate criteria and ADR-001 confirmation passed.
 
 ## Why
 

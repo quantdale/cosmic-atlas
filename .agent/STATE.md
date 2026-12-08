@@ -1,3 +1,25 @@
+## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Change 2 (`reboot-art-pipeline-and-vertical-slice`) COMPLETE & ADR-001 ACCEPTED
+
+Status: **IN PROGRESS (Campaign Active — Plan Revision `COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`, Orchestrator-First Execution Active)**
+Branch: `reboot/cosmic-atlas-25d` (baseline `d699e11`, archival tag `archive/v1-relativistic-simulator-d699e11`).
+
+- **Completed Change 2 (`reboot-art-pipeline-and-vertical-slice`, 8/8 tasks):**
+  - Built deterministic offline asset pipeline `tools/asset-pipeline/process_assets.py` (Python 3.13.5 + Pillow 12.0.0) with dark-ground alpha matting, opaque core preservation for black-hole silhouettes, edge-normalized vignette fading, archival `assets/masters/*.master.webp` preservation, 3 runtime WebP tiers (`economy`/`balanced`/`high` @ `q=76/80/84`), budget enforcement, and `--verify-only`.
+  - Generated, processed, standalone-inspected (`#05060c` + checkerboard), and live-scene-inspected all 11 Vertical Slice artworks (`shared-base`, `astral-chart`, `obsidian-rift`, `eventide-maw`) via `antigravity-image-generator` (`gemini-3.1-flash-image`). All 11 marked `"accepted"` in `public/assets/manifest.json` (`3.80 MB / 30.00 MB` combined cap).
+  - Wired `src/universe/catalog.ts` (`VERTICAL_SLICE_GRAPH`), aspect-preserving cover/contain scaling in `src/engine/{webgl2Compositor,canvas2dCompositor}.ts`, and real `AssetManager` + telemetry in `src/engine/preview25dApp.ts`.
+  - **ADR-001 Confirmed & Locked (`Accepted`):** Core compositor stack (`src/engine/{webgl2Compositor,canvas2dCompositor,compositorFactory,types}.ts`) = **`902 LOC`** (`<= 1,500 LOC`).
+- **Verification & Independent Audit:**
+  - `tests/browser/vertical-slice-gate.spec.ts` + `compositor-25d.spec.ts`: **4/4 PASS** (all 3 scenes across `1280×800`, `1920×800`, `390×844`, Canvas 2D fallback parity, 15-hop soak with `0` leaked textures, `webglcontextlost`/`restored` & network abort recovery, keyboard + `?rm=1`).
+  - `tests/browser/vertical-slice-matrix.spec.ts`: **PASS** across all 4 engines:
+    - Edge GPU (`balanced`, Fast-4G 9 Mbps cold): startup `989 ms`, `rAF p95 = 6.20 ms`, `CPU p95 = 0.20 ms`, `longTasks = 0`, `VRAM = 9.84 MB`, `0` errors.
+    - SwiftShader Software WebGL (`economy`): `rAF p95 = 16.80 ms` (`<= 33.3 ms`) with real layers + particles + `radial-shimmer`, `VRAM = 5.21 MB`, `0` errors.
+    - Firefox (`balanced`): startup `990 ms`, `rAF p95 = 12.12 ms`, `CPU p95 = 1.00 ms`, `0` errors.
+    - Playwright WebKit (`balanced`): startup `678 ms`, `rAF p95 = 24.0 ms`, `CPU p95 = 1.00 ms`, `0` errors.
+  - Fresh independent `research` verifier audited Change 2 and caught 2 P1 hardcoded local paths (`assets-config.json` `rawInputPath`, `vertical-slice-gate.spec.ts` `QA_SHOT_DIR`) + P2 `requireAccepted: true` & Canvas 2D transition anchor parity — all fixed before commit.
+  - `npm run check` PASS (81 test files / 849 unit tests, `preview25dApp` 15.79 KB gzipped, `check:no-test-hook` PASS) & `process_assets.py --verify-only` PASS.
+- **Next action:** Delegate Change 3 (`reboot-minimalist-shell-and-accessibility`, `0/9` tasks) to context-isolated `cosmic-implementer` subagent, followed by fresh `cosmic-verifier` audit.
+
+---
 ## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Change 1 (`reboot-foundation-and-compositor`) COMPLETE
 
 Status: **IN PROGRESS (Campaign Active — Plan Revision `COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`)**

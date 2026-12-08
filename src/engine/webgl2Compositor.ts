@@ -19,6 +19,7 @@ import type {
 interface UploadedLayer {
   readonly id: string;
   readonly texture: WebGLTexture;
+  readonly texAspect: number;
   readonly parallaxFactor: number;
   readonly overscan: number;
   readonly blendMode: BlendMode;
@@ -295,6 +296,7 @@ export class WebGL2Compositor implements LayerCompositor {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const texAspect = layer.bitmap.width / Math.max(1, layer.bitmap.height);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, layer.bitmap);
       // Close decoded ImageBitmap immediately after GPU upload to keep RAM minimal
       layer.bitmap.close();
@@ -302,6 +304,7 @@ export class WebGL2Compositor implements LayerCompositor {
       uploaded.push({
         id: layer.id,
         texture,
+        texAspect,
         parallaxFactor: layer.parallaxFactor,
         overscan: layer.overscan,
         blendMode: layer.blendMode,
@@ -372,11 +375,19 @@ export class WebGL2Compositor implements LayerCompositor {
             layer.idleAmplitude *
             0.7;
 
+      const viewAspect = this.canvas.width / Math.max(1, this.canvas.height);
       const scale = layer.overscan * (1 + (camZoom - 1) * (0.55 + layer.parallaxFactor * 0.45));
-      const offX = (-camX * layer.parallaxFactor + idleX) * 2.0 * scale;
-      const offY = (camY * layer.parallaxFactor - idleY) * 2.0 * scale;
+      const isSquareSprite = layer.texAspect <= 1.05;
+      const scaleX = isSquareSprite
+        ? scale * Math.min(1, layer.texAspect / viewAspect)
+        : scale * Math.max(1, layer.texAspect / viewAspect);
+      const scaleY = isSquareSprite
+        ? scale * Math.min(1, viewAspect / layer.texAspect)
+        : scale * Math.max(1, viewAspect / layer.texAspect);
+      const offX = (-camX * layer.parallaxFactor + idleX) * 2.0 * scaleX;
+      const offY = (camY * layer.parallaxFactor - idleY) * 2.0 * scaleY;
 
-      gl.uniform4f(this.uTransform, offX, offY, scale, scale);
+      gl.uniform4f(this.uTransform, offX, offY, scaleX, scaleY);
       gl.uniform1f(this.uOpacity, layer.opacity * alphaMul);
       gl.uniform1i(this.uAccent, reducedMotion ? 0 : layer.accentCode);
       gl.uniform1f(this.uTime, timeSec);

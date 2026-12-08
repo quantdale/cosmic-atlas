@@ -1,5 +1,5 @@
 /**
- * Minimal opt-in 2.5D engine boot harness (`?atlas25d=1`) used during Changes 1–2
+ * Opt-in 2.5D engine boot harness (`?atlas25d=1`) used during Changes 1–2
  * to verify WebGL2, Canvas 2D fallback, context-loss recovery, and real vertical-slice
  * artwork in Playwright before Change 3 shell and Change 5 cutover.
  */
@@ -7,12 +7,13 @@
 import { AssetManager, type DecodedAsset } from '../assets/assetManager.js';
 import { computeInternalRenderSize } from '../renderer/renderSize.js';
 import { ResizeController } from '../renderer/ResizeController.js';
+import { getValidatedVerticalSliceGraph } from '../universe/catalog.js';
+import type { QualityMode, QualityTier, UniverseGraph } from '../universe/schema.js';
 import { Camera25D } from './camera25d.js';
 import { createLayerCompositor } from './compositorFactory.js';
 import { QualityController } from './qualityController.js';
 import { CosmicNavigator } from '../navigation/navigator.js';
 import { bindHistoryRouting25D, parseAtlasRoute } from '../navigation/routes.js';
-import type { QualityTier, UniverseGraph } from '../universe/schema.js';
 
 function createSyntheticTestGraph(): UniverseGraph {
   const makeLayers = (prefix: string) => [
@@ -151,20 +152,46 @@ class SyntheticAssetManager extends AssetManager {
   }
 }
 
+function parseQualityParam(search: string): QualityMode {
+  const raw = new URLSearchParams(search).get('tier')?.trim().toLowerCase();
+  if (raw === 'economy' || raw === 'balanced' || raw === 'high' || raw === 'auto') {
+    return raw;
+  }
+  return 'balanced';
+}
+
 export async function createPreview25DApp(root: HTMLElement): Promise<{ dispose(): void }> {
   root.replaceChildren();
   root.style.position = 'fixed';
   root.style.inset = '0';
   root.style.background = '#05060c';
+  root.style.overflow = 'hidden';
 
   const canvas = document.createElement('canvas');
   canvas.id = 'scene';
   canvas.style.width = '100%';
   canvas.style.height = '100%';
   canvas.style.display = 'block';
+  canvas.style.touchAction = 'none';
   root.append(canvas);
 
-  const graph = createSyntheticTestGraph();
+  const params = new URLSearchParams(window.location.search);
+  const useSynthetic = params.get('synthetic') === '1';
+
+  let graph: UniverseGraph;
+  let assetManager: AssetManager;
+  if (useSynthetic) {
+    graph = createSyntheticTestGraph();
+    assetManager = new SyntheticAssetManager();
+  } else {
+    graph = getValidatedVerticalSliceGraph();
+    const baseUrl = import.meta.env.BASE_URL.endsWith('/')
+      ? import.meta.env.BASE_URL
+      : `${import.meta.env.BASE_URL}/`;
+    assetManager = new AssetManager({ baseUrl });
+    await assetManager.loadManifest('assets/manifest.json');
+  }
+
   const known = new Set(graph.nodes.map((n) => n.id));
   const initialRoute = parseAtlasRoute(
     window.location.pathname,
@@ -173,16 +200,23 @@ export async function createPreview25DApp(root: HTMLElement): Promise<{ dispose(
     import.meta.env.BASE_URL
   );
 
+  const prefersReduced =
+    initialRoute.reducedMotionParam ??
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ??
+    false;
+  if (prefersReduced) {
+    root.dataset['reducedMotion'] = 'true';
+  }
+
   const { compositor, backend } = createLayerCompositor(
     canvas,
     initialRoute.backendOverride ?? undefined
   );
   const quality = new QualityController({
-    initialMode: 'balanced',
-    reducedMotion: initialRoute.reducedMotionParam ?? false
+    initialMode: parseQualityParam(window.location.search),
+    reducedMotion: prefersReduced
   });
   const camera = new Camera25D();
-  const assetManager = new SyntheticAssetManager();
 
   const history = bindHistoryRouting25D({
     baseUrl: import.meta.env.BASE_URL,
@@ -231,6 +265,75 @@ export async function createPreview25DApp(root: HTMLElement): Promise<{ dispose(
   resizer.observe();
   applySize();
 
+  // Basic pointer/wheel/keyboard interaction for Change 2 vertical-slice gate
+  let dragging = false;
+  let lastPx = 0;
+  let lastPy = 0;
+
+  const onPointerDown = (e: PointerEvent): void => {
+    dragging = true;
+    lastPx = e.clientX;
+    lastPy = e.clientY;
+    canvas.setPointerCapture?.(e.pointerId);
+  };
+  const goUp = async (): Promise<void> => {
+    const cur = navigator.getNode(navigator.snapshot.activeNodeId);
+    if (cur.parentId) {
+      await navigator.navigateTo(cur.parentId);
+    }
+  };
+
+  const onPointerMove = (e: PointerEvent): void => {
+    if (!dragging) return;
+    const dx = (e.clientX - lastPx) / Math.max(1, root.clientWidth || window.innerWidth);
+    const dy = (e.clientY - lastPy) / Math.max(1, root.clientHeight || window.innerHeight);
+    lastPx = e.clientX;
+    lastPy = e.clientY;
+    camera.panByNormalized(-dx * 0.65, -dy * 0.65);
+  };
+  const onPointerUp = (): void => {
+    dragging = false;
+  };
+  const onWheel = (e: WheelEvent): void => {
+    e.preventDefault();
+    camera.zoomByFactor(e.deltaY < 0 ? 1.08 : 0.92);
+  };
+  const onKeyDown = (e: KeyboardEvent): void => {
+    const step = 0.03;
+    if (e.key === 'ArrowLeft' || e.key === 'a') camera.panByNormalized(-step, 0);
+    else if (e.key === 'ArrowRight' || e.key === 'd') camera.panByNormalized(step, 0);
+    else if (e.key === 'ArrowUp' || e.key === 'w') camera.panByNormalized(0, -step);
+    else if (e.key === 'ArrowDown' || e.key === 's') camera.panByNormalized(0, step);
+    else if (e.key === '+' || e.key === '=') camera.zoomByFactor(1.1);
+    else if (e.key === '-') camera.zoomByFactor(0.9);
+    else if (e.key === '0') {
+      const cur = navigator.getNode(navigator.snapshot.activeNodeId);
+      camera.reset(cur.defaultCamera);
+    } else if (e.key === 'Escape') void goUp();
+  };
+
+  canvas.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+  canvas.addEventListener('wheel', onWheel, { passive: false });
+  window.addEventListener('keydown', onKeyDown);
+
+  // Telemetry ring buffers (last 600 frames) & long-task observer
+  const rafSamplesMs: number[] = [];
+  const cpuSamplesMs: number[] = [];
+  let longTaskCount = 0;
+  let longTaskObserver: PerformanceObserver | null = null;
+  if (typeof PerformanceObserver !== 'undefined') {
+    try {
+      longTaskObserver = new PerformanceObserver((list) => {
+        longTaskCount += list.getEntries().length;
+      });
+      longTaskObserver.observe({ entryTypes: ['longtask'] });
+    } catch {
+      longTaskObserver = null;
+    }
+  }
+
   let rafId = 0;
   let lastTs = performance.now();
   let frameCount = 0;
@@ -238,8 +341,18 @@ export async function createPreview25DApp(root: HTMLElement): Promise<{ dispose(
 
   const tick = (now: number): void => {
     if (disposed) return;
-    const dtMs = Math.min(100, Math.max(0, now - lastTs));
+    const rawDt = Math.max(0, now - lastTs);
+    const dtMs = Math.min(100, rawDt);
     lastTs = now;
+
+    if (document.hidden) {
+      quality.setHidden(true);
+      rafId = requestAnimationFrame(tick);
+      return;
+    }
+    quality.setHidden(false);
+
+    const cpuStart = performance.now();
     camera.step(dtMs / 1000, quality.snapshot.reducedMotion);
 
     const activeTransition = navigator.transitions.current;
@@ -268,6 +381,20 @@ export async function createPreview25DApp(root: HTMLElement): Promise<{ dispose(
       reducedMotion: quality.snapshot.reducedMotion,
       ...(transRender ? { transition: transRender } : {})
     });
+    const cpuMs = performance.now() - cpuStart;
+
+    if (frameCount > 0) {
+      rafSamplesMs.push(rawDt);
+      cpuSamplesMs.push(cpuMs);
+      if (rafSamplesMs.length > 600) rafSamplesMs.shift();
+      if (cpuSamplesMs.length > 600) cpuSamplesMs.shift();
+      const tierChanged = quality.recordFrameInterval(rawDt);
+      if (tierChanged) {
+        applySize();
+        void navigator.reloadActiveScene();
+      }
+    }
+
     frameCount += 1;
     rafId = requestAnimationFrame(tick);
   };
@@ -280,10 +407,30 @@ export async function createPreview25DApp(root: HTMLElement): Promise<{ dispose(
       __ATLAS_APP__: {
         backend,
         navigate: (id: string) => navigator.navigateTo(id),
+        goUp,
+        setQualityMode: async (mode: QualityMode) => {
+          quality.setMode(mode);
+          applySize();
+          await navigator.reloadActiveScene();
+        },
+        setCamera: (x: number, y: number, zoom: number, immediate = true) => {
+          const cur = navigator.getNode(navigator.snapshot.activeNodeId);
+          camera.configure({ x, y, zoom }, cur.cameraBounds, cur.layers, immediate);
+        },
+        getCamera: () => ({ ...camera.pose }),
+        resetPerfCounters: () => {
+          rafSamplesMs.length = 0;
+          cpuSamplesMs.length = 0;
+          longTaskCount = 0;
+        },
         status: () => ({
           ...compositor.status(quality.snapshot.activeTier),
+          quality: quality.snapshot,
           nav: navigator.snapshot,
-          frameCount
+          frameCount,
+          rafSamplesMs: [...rafSamplesMs],
+          cpuSamplesMs: [...cpuSamplesMs],
+          longTaskCount
         }),
         simulateContextLoss: () => {
           canvas.dispatchEvent(new Event('webglcontextlost'));
@@ -300,6 +447,12 @@ export async function createPreview25DApp(root: HTMLElement): Promise<{ dispose(
       if (disposed) return;
       disposed = true;
       cancelAnimationFrame(rafId);
+      longTaskObserver?.disconnect();
+      canvas.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      canvas.removeEventListener('wheel', onWheel);
+      window.removeEventListener('keydown', onKeyDown);
       resizer.disconnect();
       unsubLost?.();
       unsubRestored?.();

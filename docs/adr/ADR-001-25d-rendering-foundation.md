@@ -1,6 +1,6 @@
 # ADR-001: 2.5D Rendering Foundation — Zero-Dependency WebGL2 Layer Compositor with Automatic Canvas 2D Fallback
 
-- **Status:** Provisional — Conditionally Accepted at Gate A (subject to Vertical-Slice Architecture Confirmation Gate in Change 2)
+- **Status:** Accepted — Confirmed at Change 2 Vertical-Slice Architecture Confirmation Gate (2026-12-08)
 - **Plan Revision:** `COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`
 - **Date:** 2026-12-08
 - **Baseline SHA:** `d699e11e76405da41470a88be98d34bda3c6015c` (`main`)
@@ -131,3 +131,20 @@ If ANY of the following occurs during Change 2, STOP before Change 4, document r
 - Unreliable WebGL context-loss recovery or fallback divergence;
 - Custom compositor complexity exceeding `1,500 LOC` or requiring general-purpose 2D engine features (nested masks, complex filter chains, dynamic batching);
 - Failure to meet Vertical Slice frame-pacing or transition-stutter thresholds under real layered + particle workloads.
+
+---
+
+## 8. Vertical-Slice Architectural Confirmation Evidence (2026-12-08)
+
+All four §7 confirmation criteria passed on real Vertical Slice artwork (`astral-chart`, `obsidian-rift`, `eventide-maw` — 11 artworks, `3.80 MB` combined masters + 3 runtime WebP tiers) with zero PixiJS v8 reconsideration triggers firing:
+
+1. **Real-workload performance (`tests/browser/vertical-slice-matrix.spec.ts`, 5 s sustained pan/zoom on `eventide-maw` with 4 real WebP layers + particles + `radial-shimmer`):**
+   - **Edge GPU (`balanced`, Fast-4G 9 Mbps cold start):** startup `989 ms` (`<= 3,000 ms`), `rAF p95 = 6.20 ms` (`<= 16.7 ms`), `CPU p95 = 0.20 ms` (`<= 5.0 ms`), `longTasks = 0`, `VRAM = 9.84 MB` (`<= 26 MB`), `0` errors.
+   - **SwiftShader Software WebGL (`economy`):** `rAF p95 = 16.80 ms` (`<= 33.3 ms`), `CPU p95 = 0.20 ms`, `longTasks = 0`, `VRAM = 5.21 MB` (`<= 14 MB`), `0` errors.
+   - **Firefox (`balanced`):** startup `990 ms`, `rAF p95 = 12.12 ms` (`<= 16.7 ms`), `CPU p95 = 1.00 ms` (`<= 5.0 ms`), `longTasks = 0`, `VRAM = 9.84 MB`, `0` errors.
+   - **Playwright WebKit (`balanced`):** startup `678 ms`, `rAF p95 = 24.0 ms`, `CPU p95 = 1.00 ms`, `longTasks = 0`, `VRAM = 9.84 MB`, `0` errors.
+2. **Alpha & fallback parity:** Aspect-preserving cover (16:9 backdrops) and contain (1:1 heroes/glows) verified across `1280×800`, `1920×800`, `390×844`, and forced Canvas 2D fallback (`?backend=canvas2d`) with visually indistinguishable output and zero halos, clipping, or exposed borders.
+3. **Context restoration & VRAM discipline:** 15-hop soak + rapid cancellation returned `uploadedTextureCount = 4` (`0` leaked textures); simulated `webglcontextlost`/`webglcontextrestored` and aborted network fetches recovered cleanly with truthful error publication.
+4. **Bounded engineering complexity:** Core compositor stack (`src/engine/{webgl2Compositor,canvas2dCompositor,compositorFactory,types}.ts`) measures **`902 LOC`** (`<= 1,500 LOC` ceiling).
+
+**Decision locked:** Zero-dependency `WebGL2Compositor` + `Canvas2DFallbackCompositor` is **Accepted** for Changes 3–6.

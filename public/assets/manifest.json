@@ -1,0 +1,617 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-08T10:11:04Z",
+  "processor": {
+    "script": "tools/asset-pipeline/process_assets.py",
+    "pythonVersion": "3.13.5",
+    "pillowVersion": "12.0.0",
+    "command": "python tools/asset-pipeline/process_assets.py --manifest public/assets/manifest.json"
+  },
+  "assets": [
+    {
+      "assetId": "shared-far-sky",
+      "sceneId": "shared-base",
+      "role": "far-sky",
+      "layerIndex": 0,
+      "source": {
+        "provider": "antigravity-image-generator",
+        "model": "gemini-3.1-flash-image",
+        "promptRef": "docs/design/prompts/shared-base.md#far-sky",
+        "promptVersion": 1,
+        "license": "project-original-mit",
+        "rightsNote": "Original asset generated for Cosmic Atlas under authorized harness entitlement"
+      },
+      "master": {
+        "path": "assets/masters/shared-base/far-sky.master.webp",
+        "width": 1920,
+        "height": 1080,
+        "bytes": 143284,
+        "sha256": "3bc144de14f1b85f89b91276bce63128692be4d73d0ab2281e9f7b2544d1babf"
+      },
+      "hasAlpha": false,
+      "alphaMode": "opaque",
+      "colorSpace": "srgb",
+      "loadPriority": "critical",
+      "acceptanceStatus": "accepted",
+      "variants": {
+        "economy": {
+          "path": "assets/scenes/shared-base/far-sky.economy.webp",
+          "width": 960,
+          "height": 540,
+          "quality": 76,
+          "wireBytes": 11360,
+          "decodedRgbaBytes": 2073600,
+          "sha256": "514a9430c06a12d450e243d1b1bdc8931e40a98bf8f3eacb1bf06463f414103c"
+        },
+        "balanced": {
+          "path": "assets/scenes/shared-base/far-sky.balanced.webp",
+          "width": 1280,
+          "height": 720,
+          "quality": 80,
+          "wireBytes": 21614,
+          "decodedRgbaBytes": 3686400,
+          "sha256": "e8a238f235b4e47dd240017c83ad569ef1c146b900a206e40c34a6d0bf2d42a6"
+        },
+        "high": {
+          "path": "assets/scenes/shared-base/far-sky.high.webp",
+          "width": 1920,
+          "height": 1080,
+          "quality": 84,
+          "wireBytes": 82848,
+          "decodedRgbaBytes": 8294400,
+          "sha256": "7308c03bd4c1ea53ea7e73bc635309394e51c925192b7b1385543c2856e04c17"
+        }
+      }
+    },
+    {
+      "assetId": "shared-nebula-veil",
+      "sceneId": "shared-base",
+      "role": "deep-nebula",
+      "layerIndex": 1,
+      "source": {
+        "provider": "antigravity-image-generator",
+        "model": "gemini-3.1-flash-image",
+        "promptRef": "docs/design/prompts/shared-base.md#nebula-veil",
+        "promptVersion": 1,
+        "license": "project-original-mit",
+        "rightsNote": "Original asset generated for Cosmic Atlas under authorized harness entitlement"
+      },
+      "master": {
+        "path": "assets/masters/shared-base/nebula-veil.master.webp",
+        "width": 1920,
+        "height": 1080,
+        "bytes": 94362,
+        "sha256": "04fa162af933ed599c7a643452299f5bd41d2dd78300252fc1b2e5cddd7e350a"
+      },
+      "hasAlpha": false,
+      "alphaMode": "screen-additive",
+      "colorSpace": "srgb",
+      "loadPriority": "critical",
+      "acceptanceStatus": "accepted",
+      "variants": {
+        "economy": {
+          "path": "assets/scenes/shared-base/nebula-veil.economy.webp",
+          "width": 960,
+          "height": 540,
+          "quality": 76,
+          "wireBytes": 9202,
+          "decodedRgbaBytes": 2073600,
+          "sha256": "1b33484c5b53971a5f6aa473f67045423b8d6f0e095054a2f710ef687d9c7cb2"
+        },
+        "balanced": {
+          "path": "assets/scenes/shared-base/nebula-veil.balanced.webp",
+          "width": 1280,
+          "height": 720,
+          "quality": 80,
+          "wireBytes": 18392,
+          "decodedRgbaBytes": 3686400,
+          "sha256": "214134bc7465f4de3debf9732f4928b2257e263104d8212ad9724fa18404bef8"
+        },
+        "high": {
+          "path": "assets/scenes/shared-base/nebula-veil.high.webp",
+          "width": 1920,
+          "height": 1080,
+          "quality": 84,
+          "wireBytes": 43134,
+          "decodedRgbaBytes": 8294400,
+          "sha256": "982aca94c910c012040d7811ac1b1d3dd11efbb5657c0f37842a2c71111cce63"
+        }
+      }
+    },
+    {
+      "assetId": "astral-chart-deep-nebula",
+      "sceneId": "astral-chart",
+      "role": "deep-nebula",
+      "layerIndex": 1,
+      "source": {
+        "provider": "antigravity-image-generator",
+        "model": "gemini-3.1-flash-image",
+        "promptRef": "docs/design/prompts/astral-chart.md#deep-nebula",
+        "promptVersion": 1,
+        "license": "project-original-mit",
+        "rightsNote": "Original asset generated for Cosmic Atlas under authorized harness entitlement"
+      },
+      "master": {
+        "path": "assets/masters/astral-chart/deep-nebula.master.webp",
+        "width": 1920,
+        "height": 1080,
+        "bytes": 104796,
+        "sha256": "588c690abe07f22c76b27c94bc61da9363ace5ca056e2b5a23a24b3e7a19dcc0"
+      },
+      "hasAlpha": false,
+      "alphaMode": "screen-additive",
+      "colorSpace": "srgb",
+      "loadPriority": "critical",
+      "acceptanceStatus": "accepted",
+      "variants": {
+        "economy": {
+          "path": "assets/scenes/astral-chart/deep-nebula.economy.webp",
+          "width": 960,
+          "height": 540,
+          "quality": 76,
+          "wireBytes": 15710,
+          "decodedRgbaBytes": 2073600,
+          "sha256": "833e8307d2c407ed94029747dffe863cb3085702b6867740f6c5734e2318bb31"
+        },
+        "balanced": {
+          "path": "assets/scenes/astral-chart/deep-nebula.balanced.webp",
+          "width": 1280,
+          "height": 720,
+          "quality": 80,
+          "wireBytes": 28384,
+          "decodedRgbaBytes": 3686400,
+          "sha256": "565f656fc13f6434c7b8f81ffd9a8c38c61c71613d62f8ec9e7f31d9ed0a1794"
+        },
+        "high": {
+          "path": "assets/scenes/astral-chart/deep-nebula.high.webp",
+          "width": 1920,
+          "height": 1080,
+          "quality": 84,
+          "wireBytes": 59672,
+          "decodedRgbaBytes": 8294400,
+          "sha256": "21e9085b78f32bd12ef654e0f8b8f59bf77cb468a027af53cc086f837e4cced5"
+        }
+      }
+    },
+    {
+      "assetId": "astral-chart-mid-structure",
+      "sceneId": "astral-chart",
+      "role": "mid-structure",
+      "layerIndex": 2,
+      "source": {
+        "provider": "antigravity-image-generator",
+        "model": "gemini-3.1-flash-image",
+        "promptRef": "docs/design/prompts/astral-chart.md#mid-structure",
+        "promptVersion": 1,
+        "license": "project-original-mit",
+        "rightsNote": "Original asset generated for Cosmic Atlas under authorized harness entitlement"
+      },
+      "master": {
+        "path": "assets/masters/astral-chart/mid-structure.master.webp",
+        "width": 1920,
+        "height": 1080,
+        "bytes": 146620,
+        "sha256": "1a8392101286c63fe6919bd11c8c72ed15754435fb7d76f65f63b903f4cf8342"
+      },
+      "hasAlpha": false,
+      "alphaMode": "screen-additive",
+      "colorSpace": "srgb",
+      "loadPriority": "critical",
+      "acceptanceStatus": "accepted",
+      "variants": {
+        "economy": {
+          "path": "assets/scenes/astral-chart/mid-structure.economy.webp",
+          "width": 960,
+          "height": 540,
+          "quality": 76,
+          "wireBytes": 31708,
+          "decodedRgbaBytes": 2073600,
+          "sha256": "128775adc8539dda84a563432be35d9eb57ac3b1cec497160cecb6ea915fb1ff"
+        },
+        "balanced": {
+          "path": "assets/scenes/astral-chart/mid-structure.balanced.webp",
+          "width": 1280,
+          "height": 720,
+          "quality": 80,
+          "wireBytes": 53422,
+          "decodedRgbaBytes": 3686400,
+          "sha256": "d5e7a5a9e950ec3804e4e27619166171a458cb40233268ddcd30ab5c3897dc55"
+        },
+        "high": {
+          "path": "assets/scenes/astral-chart/mid-structure.high.webp",
+          "width": 1920,
+          "height": 1080,
+          "quality": 84,
+          "wireBytes": 99638,
+          "decodedRgbaBytes": 8294400,
+          "sha256": "5803c48f08db5a6c2039d17959364888b1f721be76b99eef44d616e75b238ee9"
+        }
+      }
+    },
+    {
+      "assetId": "astral-chart-atmosphere-glow",
+      "sceneId": "astral-chart",
+      "role": "atmosphere-glow",
+      "layerIndex": 5,
+      "source": {
+        "provider": "antigravity-image-generator",
+        "model": "gemini-3.1-flash-image",
+        "promptRef": "docs/design/prompts/astral-chart.md#atmosphere-glow",
+        "promptVersion": 1,
+        "license": "project-original-mit",
+        "rightsNote": "Original asset generated for Cosmic Atlas under authorized harness entitlement"
+      },
+      "master": {
+        "path": "assets/masters/astral-chart/atmosphere-glow.master.webp",
+        "width": 512,
+        "height": 512,
+        "bytes": 13378,
+        "sha256": "6316559c0279861b79527aea3a6fe1694fed17723a1559ca0db4ecb1d087c8c2"
+      },
+      "hasAlpha": false,
+      "alphaMode": "screen-additive",
+      "colorSpace": "srgb",
+      "loadPriority": "normal",
+      "acceptanceStatus": "accepted",
+      "variants": {
+        "economy": {
+          "path": "assets/scenes/astral-chart/atmosphere-glow.economy.webp",
+          "width": 256,
+          "height": 256,
+          "quality": 76,
+          "wireBytes": 1790,
+          "decodedRgbaBytes": 262144,
+          "sha256": "c62c9d50bef4f2d55854940f1ad6f8875a7bebcaa4ab16600b68f33465a40e62"
+        },
+        "balanced": {
+          "path": "assets/scenes/astral-chart/atmosphere-glow.balanced.webp",
+          "width": 384,
+          "height": 384,
+          "quality": 80,
+          "wireBytes": 3890,
+          "decodedRgbaBytes": 589824,
+          "sha256": "95bd0a2febd5993894084405dc3e65215cb6babe22b9af408342f028f00194e1"
+        },
+        "high": {
+          "path": "assets/scenes/astral-chart/atmosphere-glow.high.webp",
+          "width": 512,
+          "height": 512,
+          "quality": 84,
+          "wireBytes": 8542,
+          "decodedRgbaBytes": 1048576,
+          "sha256": "899b308cb92a4c8ea8446a360676a4da6df6b98a058a164a7852224d4505b756"
+        }
+      }
+    },
+    {
+      "assetId": "obsidian-rift-deep-nebula",
+      "sceneId": "obsidian-rift",
+      "role": "deep-nebula",
+      "layerIndex": 1,
+      "source": {
+        "provider": "antigravity-image-generator",
+        "model": "gemini-3.1-flash-image",
+        "promptRef": "docs/design/prompts/obsidian-rift.md#deep-nebula",
+        "promptVersion": 1,
+        "license": "project-original-mit",
+        "rightsNote": "Original asset generated for Cosmic Atlas under authorized harness entitlement"
+      },
+      "master": {
+        "path": "assets/masters/obsidian-rift/deep-nebula.master.webp",
+        "width": 1920,
+        "height": 1080,
+        "bytes": 120816,
+        "sha256": "1bf7eef978fdfa9f59225b8287fa6d147ffe7bd0285b373447d9a27fd897e7c9"
+      },
+      "hasAlpha": false,
+      "alphaMode": "screen-additive",
+      "colorSpace": "srgb",
+      "loadPriority": "critical",
+      "acceptanceStatus": "accepted",
+      "variants": {
+        "economy": {
+          "path": "assets/scenes/obsidian-rift/deep-nebula.economy.webp",
+          "width": 960,
+          "height": 540,
+          "quality": 76,
+          "wireBytes": 20056,
+          "decodedRgbaBytes": 2073600,
+          "sha256": "493fa32e3081c051612d47fe3d616a6c0ba8203f15326466ae7fa69842a2b3e8"
+        },
+        "balanced": {
+          "path": "assets/scenes/obsidian-rift/deep-nebula.balanced.webp",
+          "width": 1280,
+          "height": 720,
+          "quality": 80,
+          "wireBytes": 34028,
+          "decodedRgbaBytes": 3686400,
+          "sha256": "63e3902dfb6c62e10bddf13c944297c0a157f2c319bf87c813c1142d60745caf"
+        },
+        "high": {
+          "path": "assets/scenes/obsidian-rift/deep-nebula.high.webp",
+          "width": 1920,
+          "height": 1080,
+          "quality": 84,
+          "wireBytes": 70202,
+          "decodedRgbaBytes": 8294400,
+          "sha256": "1269e2ca5e852864cea0e8dc3fe7b19d981c48828d65e4932214e0c586f3f006"
+        }
+      }
+    },
+    {
+      "assetId": "obsidian-rift-mid-structure",
+      "sceneId": "obsidian-rift",
+      "role": "mid-structure",
+      "layerIndex": 2,
+      "source": {
+        "provider": "antigravity-image-generator",
+        "model": "gemini-3.1-flash-image",
+        "promptRef": "docs/design/prompts/obsidian-rift.md#mid-structure",
+        "promptVersion": 1,
+        "license": "project-original-mit",
+        "rightsNote": "Original asset generated for Cosmic Atlas under authorized harness entitlement"
+      },
+      "master": {
+        "path": "assets/masters/obsidian-rift/mid-structure.master.webp",
+        "width": 1920,
+        "height": 1080,
+        "bytes": 442294,
+        "sha256": "fab5f76baab92bb2e12096d531250bd2a1796d520d840c42acaad8e38806b3d8"
+      },
+      "hasAlpha": true,
+      "alphaMode": "dark-matting",
+      "colorSpace": "srgb",
+      "loadPriority": "critical",
+      "acceptanceStatus": "accepted",
+      "variants": {
+        "economy": {
+          "path": "assets/scenes/obsidian-rift/mid-structure.economy.webp",
+          "width": 960,
+          "height": 540,
+          "quality": 76,
+          "wireBytes": 145570,
+          "decodedRgbaBytes": 2073600,
+          "sha256": "abce232cd35c09d2e2977574d6f6ff51b6a31d0d5e9d05d5702d8131952a73eb"
+        },
+        "balanced": {
+          "path": "assets/scenes/obsidian-rift/mid-structure.balanced.webp",
+          "width": 1280,
+          "height": 720,
+          "quality": 80,
+          "wireBytes": 222142,
+          "decodedRgbaBytes": 3686400,
+          "sha256": "c8e031b1d296b5fe2a44e334a417558bf47e0fc9a78aea00a0caa5ec779bbb77"
+        },
+        "high": {
+          "path": "assets/scenes/obsidian-rift/mid-structure.high.webp",
+          "width": 1920,
+          "height": 1080,
+          "quality": 84,
+          "wireBytes": 351462,
+          "decodedRgbaBytes": 8294400,
+          "sha256": "e8fdf006f5c654a9332e754ac8cee3a26b6f52e4dabf102433180f74c5bfcc96"
+        }
+      }
+    },
+    {
+      "assetId": "obsidian-rift-hero-primary",
+      "sceneId": "obsidian-rift",
+      "role": "hero-primary",
+      "layerIndex": 3,
+      "source": {
+        "provider": "antigravity-image-generator",
+        "model": "gemini-3.1-flash-image",
+        "promptRef": "docs/design/prompts/obsidian-rift.md#hero-primary",
+        "promptVersion": 1,
+        "license": "project-original-mit",
+        "rightsNote": "Original asset generated for Cosmic Atlas under authorized harness entitlement"
+      },
+      "master": {
+        "path": "assets/masters/obsidian-rift/hero-primary.master.webp",
+        "width": 1024,
+        "height": 1024,
+        "bytes": 406132,
+        "sha256": "846320c1ce8536e02fe8e93d91a4e2614e3c0ec1aa3a69cf8de010b4c3dfde3b"
+      },
+      "hasAlpha": true,
+      "alphaMode": "dark-matting",
+      "colorSpace": "srgb",
+      "loadPriority": "critical",
+      "acceptanceStatus": "accepted",
+      "variants": {
+        "economy": {
+          "path": "assets/scenes/obsidian-rift/hero-primary.economy.webp",
+          "width": 512,
+          "height": 512,
+          "quality": 76,
+          "wireBytes": 50320,
+          "decodedRgbaBytes": 1048576,
+          "sha256": "961b437110ff5de3137bd22b3c85de913a77e1b050fb49ee08d7eb31bccd9a68"
+        },
+        "balanced": {
+          "path": "assets/scenes/obsidian-rift/hero-primary.balanced.webp",
+          "width": 768,
+          "height": 768,
+          "quality": 80,
+          "wireBytes": 92714,
+          "decodedRgbaBytes": 2359296,
+          "sha256": "6c24a03c29ea2edb1008ff70c0a4f6ba48ba362d47370a0715f0d51c9699b272"
+        },
+        "high": {
+          "path": "assets/scenes/obsidian-rift/hero-primary.high.webp",
+          "width": 1024,
+          "height": 1024,
+          "quality": 84,
+          "wireBytes": 137558,
+          "decodedRgbaBytes": 4194304,
+          "sha256": "5b6d3051ff33fc059a242394fff5aa00838761afe2a902b8b48d44df949ad9ba"
+        }
+      }
+    },
+    {
+      "assetId": "eventide-maw-deep-nebula",
+      "sceneId": "eventide-maw",
+      "role": "deep-nebula",
+      "layerIndex": 1,
+      "source": {
+        "provider": "antigravity-image-generator",
+        "model": "gemini-3.1-flash-image",
+        "promptRef": "docs/design/prompts/eventide-maw.md#deep-nebula",
+        "promptVersion": 1,
+        "license": "project-original-mit",
+        "rightsNote": "Original asset generated for Cosmic Atlas under authorized harness entitlement"
+      },
+      "master": {
+        "path": "assets/masters/eventide-maw/deep-nebula.master.webp",
+        "width": 1920,
+        "height": 1080,
+        "bytes": 132568,
+        "sha256": "0729d8c32db6e0b84b889bd4841656d5d140a9fcfc72aee74672fc537eb581dc"
+      },
+      "hasAlpha": false,
+      "alphaMode": "screen-additive",
+      "colorSpace": "srgb",
+      "loadPriority": "critical",
+      "acceptanceStatus": "accepted",
+      "variants": {
+        "economy": {
+          "path": "assets/scenes/eventide-maw/deep-nebula.economy.webp",
+          "width": 960,
+          "height": 540,
+          "quality": 76,
+          "wireBytes": 15952,
+          "decodedRgbaBytes": 2073600,
+          "sha256": "b134d8e48c88f003ad3ce6a1cb4d93ad7e492f3bc5165925b8110e217248f150"
+        },
+        "balanced": {
+          "path": "assets/scenes/eventide-maw/deep-nebula.balanced.webp",
+          "width": 1280,
+          "height": 720,
+          "quality": 80,
+          "wireBytes": 27568,
+          "decodedRgbaBytes": 3686400,
+          "sha256": "154dfe07235a55536ddcf613f16d9308d5420a523b58c6135afbc23218fd8e7d"
+        },
+        "high": {
+          "path": "assets/scenes/eventide-maw/deep-nebula.high.webp",
+          "width": 1920,
+          "height": 1080,
+          "quality": 84,
+          "wireBytes": 60424,
+          "decodedRgbaBytes": 8294400,
+          "sha256": "75c5cc27ddcdd29cf5df114e02fde7f8f2557c858225d21d9b578699551c6103"
+        }
+      }
+    },
+    {
+      "assetId": "eventide-maw-hero-primary",
+      "sceneId": "eventide-maw",
+      "role": "hero-primary",
+      "layerIndex": 3,
+      "source": {
+        "provider": "antigravity-image-generator",
+        "model": "gemini-3.1-flash-image",
+        "promptRef": "docs/design/prompts/eventide-maw.md#hero-primary",
+        "promptVersion": 1,
+        "license": "project-original-mit",
+        "rightsNote": "Original asset generated for Cosmic Atlas under authorized harness entitlement"
+      },
+      "master": {
+        "path": "assets/masters/eventide-maw/hero-primary.master.webp",
+        "width": 1024,
+        "height": 1024,
+        "bytes": 442710,
+        "sha256": "23d6e3f67fa73ccca2afee5ec354d66ee227a76b576147df1b3b12c0316ff210"
+      },
+      "hasAlpha": true,
+      "alphaMode": "dark-matting",
+      "colorSpace": "srgb",
+      "loadPriority": "critical",
+      "acceptanceStatus": "accepted",
+      "variants": {
+        "economy": {
+          "path": "assets/scenes/eventide-maw/hero-primary.economy.webp",
+          "width": 512,
+          "height": 512,
+          "quality": 76,
+          "wireBytes": 30606,
+          "decodedRgbaBytes": 1048576,
+          "sha256": "1b5fa147e1a90bbc7475f58816f0c1a463da7fdaa9269faa82619c94e6f6eff1"
+        },
+        "balanced": {
+          "path": "assets/scenes/eventide-maw/hero-primary.balanced.webp",
+          "width": 768,
+          "height": 768,
+          "quality": 80,
+          "wireBytes": 59646,
+          "decodedRgbaBytes": 2359296,
+          "sha256": "3ae630ab298befc9a7d3ba5cf0a87c37371b02e71ab8a4b99950d39188fe6215"
+        },
+        "high": {
+          "path": "assets/scenes/eventide-maw/hero-primary.high.webp",
+          "width": 1024,
+          "height": 1024,
+          "quality": 84,
+          "wireBytes": 94604,
+          "decodedRgbaBytes": 4194304,
+          "sha256": "929e189252a6314c2221297a978f66903f365802c81c6ee3ef2f522ea1f65061"
+        }
+      }
+    },
+    {
+      "assetId": "eventide-maw-atmosphere-glow",
+      "sceneId": "eventide-maw",
+      "role": "atmosphere-glow",
+      "layerIndex": 5,
+      "source": {
+        "provider": "antigravity-image-generator",
+        "model": "gemini-3.1-flash-image",
+        "promptRef": "docs/design/prompts/eventide-maw.md#atmosphere-glow",
+        "promptVersion": 1,
+        "license": "project-original-mit",
+        "rightsNote": "Original asset generated for Cosmic Atlas under authorized harness entitlement"
+      },
+      "master": {
+        "path": "assets/masters/eventide-maw/atmosphere-glow.master.webp",
+        "width": 512,
+        "height": 512,
+        "bytes": 15476,
+        "sha256": "61d796e6957bf1ce6e709658b454774713540e373430e3ff436ad009b995cb39"
+      },
+      "hasAlpha": false,
+      "alphaMode": "screen-additive",
+      "colorSpace": "srgb",
+      "loadPriority": "normal",
+      "acceptanceStatus": "accepted",
+      "variants": {
+        "economy": {
+          "path": "assets/scenes/eventide-maw/atmosphere-glow.economy.webp",
+          "width": 256,
+          "height": 256,
+          "quality": 76,
+          "wireBytes": 2652,
+          "decodedRgbaBytes": 262144,
+          "sha256": "f5a6aa9eeeb8016885ec87db98e9167938adf53e975f29459a65cc424d62ca0f"
+        },
+        "balanced": {
+          "path": "assets/scenes/eventide-maw/atmosphere-glow.balanced.webp",
+          "width": 384,
+          "height": 384,
+          "quality": 80,
+          "wireBytes": 5246,
+          "decodedRgbaBytes": 589824,
+          "sha256": "164bb2f4f029c4635767a8d1b7fe201432f906427d811db6d3afbefcbc82c8a7"
+        },
+        "high": {
+          "path": "assets/scenes/eventide-maw/atmosphere-glow.high.webp",
+          "width": 512,
+          "height": 512,
+          "quality": 84,
+          "wireBytes": 9564,
+          "decodedRgbaBytes": 1048576,
+          "sha256": "9d209ed207dbbfd5c99ed406dc8629772acfeaac95bcf520515d9290b4678351"
+        }
+      }
+    }
+  ]
+}
