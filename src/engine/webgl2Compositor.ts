@@ -438,7 +438,7 @@ export class WebGL2Compositor implements LayerCompositor {
           state.transition.outgoingCamera.x + ax,
           state.transition.outgoingCamera.y + ay,
           outZoom,
-          1 - t,
+          1,
           state.timeSec,
           disableAmbient
         );

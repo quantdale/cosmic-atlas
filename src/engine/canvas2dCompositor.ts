@@ -163,7 +163,7 @@ export class Canvas2DFallbackCompositor implements LayerCompositor {
           state.transition.outgoingCamera.x + ax,
           state.transition.outgoingCamera.y + ay,
           Math.max(1.0, state.transition.outgoingCamera.zoom + zoomBoost * t),
-          1 - t,
+          1,
           state.timeSec,
           disableAmbient
         );

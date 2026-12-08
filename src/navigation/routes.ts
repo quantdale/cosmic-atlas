@@ -145,7 +145,8 @@ export function bindHistoryRouting25D(options: {
   const preserveSafeQuery = (): URLSearchParams => {
     const out = new URLSearchParams();
     if (typeof window === 'undefined') return out;
-    const current = new URLSearchParams(window.location.search);
+    const unwrapped = unwrapRedirectQuery(window.location.pathname, window.location.search);
+    const current = new URLSearchParams(unwrapped.search);
     for (const key of ['rm', 'backend', 'atlas25d']) {
       const val = current.get(key);
       if (val !== null) out.set(key, val);
