@@ -40,54 +40,23 @@ value. A control that changes neither SHALL NOT be exposed, or SHALL be removed.
 - **THEN** it reports the effective state rather than the requested state
 - **AND** a control and its diagnostic never disagree
 
-### Requirement: Declared fidelity SHALL describe the shipped model
-
-Every user-visible fidelity note and every module-level model description SHALL describe the model
-the product actually runs. Where a model is a reduced or approximated form, the note SHALL state
-the reduction accurately and SHALL list the physical effects it omits.
-
-#### Scenario: Fidelity note matches the implemented path
-
-- **WHEN** a user reads a destination's fidelity note
-- **THEN** the rendering path it describes is the rendering path the product uses
-- **AND** it does not claim an effect is absent when the product renders it
-
-#### Scenario: Module description matches the implementation
-
-- **WHEN** a maintainer reads a module's model description
-- **THEN** it names the component the module actually renders through
-- **AND** it does not direct the reader toward a component the module does not use
-
-#### Scenario: Omitted effects remain disclosed
-
-- **WHEN** a destination's fidelity note is corrected
-- **THEN** the effects the model genuinely omits remain listed
-- **AND** the correction does not overstate the model in the other direction
-
 ### Requirement: Debug and test instrumentation SHALL NOT be reachable in a production build
-
-Test hooks, forced-render entry points, and synchronous framebuffer readback helpers SHALL NOT be
-reachable from a page served as a production build unless an explicit development or test opt-in is
-present.
+A production build (`npm run build`) MUST NOT expose `__ATLAS_APP__`, `__BLACKHOLE_APP__`, `__BLACKHOLE_TEST__`, or any unsubstituted test-hook build define; test hooks SHALL exist only in `DEV` or explicit `npm run build:e2e` builds, and `scripts/check-no-test-hook.mjs` MUST detect minified object-property emissions.
 
 #### Scenario: Production build exposes no test hook
-
-- **WHEN** a production build is loaded without an opt-in
-- **THEN** no test hook global is defined
-- **AND** no forced-render entry point is reachable
-- **AND** no synchronous framebuffer readback helper is reachable
+- **GIVEN** a production build produced by `npm run build`
+- **WHEN** `npm run check:no-test-hook` inspects `dist/assets/*.js`
+- **THEN** zero occurrences of `__ATLAS_APP__`, `__BLACKHOLE_APP__`, `__BLACKHOLE_TEST__`, or `__ATLAS_TEST_HOOKS_OPT_IN__` MUST exist
 
 #### Scenario: Test and development builds retain their hooks
-
-- **WHEN** the application is served for automated testing or local development with the opt-in
-  present
-- **THEN** the test hook global is defined with its documented shape
-- **AND** the automated browser suite continues to function
+- **GIVEN** a build produced by `npm run build:e2e` or `npm run dev`
+- **WHEN** Playwright loads the app
+- **THEN** the opt-in E2E inspection hook MUST be available for automated tests
 
 #### Scenario: Capability telemetry is never suppressed by the opt-in
-
-- **WHEN** the test hook opt-in is active
-- **THEN** capability and backend telemetry continues to report the real probes
+- **GIVEN** a production build with test hooks stripped
+- **WHEN** the app boots in WebGL2 or Canvas 2D fallback mode
+- **THEN** truthful user-visible backend status and error recovery MUST still function normally
 
 ### Requirement: A share link SHALL round-trip exactly
 
@@ -140,33 +109,27 @@ value of that value.
 - **AND** it is not permanently showing a rate the application never uses
 
 ### Requirement: Interface state SHALL be preserved across programmatic rebuilds
-
-When the interface rebuilds because application state changed, the user's focus position and the
-open/closed state of collapsible regions SHALL be preserved.
+Updating contextual captions, breadcrumbs, or Settings state MUST NOT destroy or drop focus from active interactive controls, including `<input>`/`<select>` elements associated via `<label for>`.
 
 #### Scenario: Focus survives a destination switch
-
-- **WHEN** the user activates a destination using the keyboard
-- **THEN** focus remains on a meaningful interactive element after the switch
-- **AND** focus does not fall back to the document body
+- **GIVEN** a visitor activates a scene hotspot or Wayfinder entry via keyboard
+- **WHEN** the destination transition completes
+- **THEN** focus MUST land predictably without being lost to an inert or detached node
 
 #### Scenario: Focus survives a panel rebuild
-
-- **WHEN** a control change causes the panel to rebuild
-- **THEN** focus remains within the panel on the equivalent control
-- **AND** the region containing it remains expanded
+- **GIVEN** keyboard focus is on a quality selector or reduced-motion switch in the Settings popover
+- **WHEN** the quality controller publishes a telemetry or state update
+- **THEN** `document.activeElement` MUST remain on that exact control
 
 #### Scenario: Collapsed regions are not reachable
-
-- **WHEN** a collapsible region is collapsed
-- **THEN** its contents are removed from the accessibility tree and from the tab order
-- **AND** this holds for both the desktop and the narrow-viewport presentation
+- **GIVEN** the Settings popover, About disclosure, or Hide-UI chrome is closed/hidden
+- **WHEN** the user presses Tab
+- **THEN** hidden controls MUST carry `[hidden]` or `inert` and MUST NOT receive keyboard focus
 
 #### Scenario: Values are programmatically associated with their inputs
-
-- **WHEN** a control displays a formatted value including its unit
-- **THEN** assistive technology can obtain the formatted value together with the unit
-- **AND** each collapsible region has an accessible name
+- **GIVEN** any interactive slider, select, or switch in the Settings popover
+- **WHEN** inspected via DOM/accessibility tree
+- **THEN** its label and current value description MUST be programmatically associated via `<label for>` and `aria-describedby`
 
 ### Requirement: Destination modules SHALL guard their time coordinate
 
@@ -195,15 +158,3 @@ currently presenting.
 - **WHEN** a destination's quality setting reduces a population to zero
 - **THEN** the destination does not rebuild or upload that population's buffers
 - **AND** the reported skip count reflects the work that was avoided
-
-### Requirement: Physical parameters SHALL be clamped to the range their conversion supports
-
-Where a module converts a physical parameter through a helper with a supported range, the parameter
-SHALL be expressed so the conversion produces the intended result, or the limitation SHALL be
-disclosed.
-
-#### Scenario: Conversion is not silently saturated
-
-- **WHEN** a temperature-like parameter is converted to a colour
-- **THEN** the converted value corresponds to the parameter as written
-- **AND** the module does not rely on a helper silently clamping beyond its supported range

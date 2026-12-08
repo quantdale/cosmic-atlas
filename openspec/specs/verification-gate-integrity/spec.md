@@ -196,27 +196,22 @@ Every test in the automated gate SHALL contain at least one assertion, or SHALL 
 - **AND** its diagnostic value is preserved as a documented manual tool if it is still needed
 
 ### Requirement: Coverage SHALL be reported
-
-The automated gate SHALL report statement, branch and function coverage of the production source
-tree, and the report SHALL be recorded as evidence.
+`scripts/coverage-report.mjs` MUST normalize Windows and POSIX path separators before classifying modules so coverage reporting is deterministic across Windows and Linux CI runners.
 
 #### Scenario: Coverage report is produced
-
-- **WHEN** the automated quality gate runs
-- **THEN** a coverage report for the production source is produced
-- **AND** the summary is recorded with the run
+- **GIVEN** `scripts/coverage-report.mjs` runs on Windows or Linux
+- **WHEN** it scans `src/` modules
+- **THEN** all relative paths MUST be normalized with forward slashes before prefix classification and a summary report MUST be emitted
 
 #### Scenario: Coverage is not used as a gate
-
-- **WHEN** a module is deliberately covered only by browser tests
-- **THEN** the coverage gate does not fail solely because of that module
-- **AND** the deliberate exclusion is documented
+- **GIVEN** the coverage report executes in CI
+- **WHEN** the summary prints
+- **THEN** it MUST remain informational (report-only) without brittle percentage thresholds
 
 #### Scenario: A new untested module is visible
-
-- **WHEN** a new production module is added with no unit coverage
-- **THEN** it appears in the coverage report with zero coverage
-- **AND** the reviewing agent can see it
+- **GIVEN** a newly added `src/` module with zero unit-test imports
+- **WHEN** `scripts/coverage-report.mjs` runs
+- **THEN** that module MUST appear in the report output
 
 ### Requirement: The automated gate SHALL be reproducible on a quiet host
 
@@ -248,22 +243,6 @@ that necessarily loads a large module graph SHALL declare a timeout proportionat
 - **THEN** that result is reproducible at the cited revision
 - **AND** a flaky gate is treated as a defect, not as a passing result
 
-### Requirement: Capability failure modes SHALL be covered as data
-
-Capability-driven decision logic SHALL be exercised over a table of capability snapshots covering
-every documented failure mode, rather than only the nominal cases.
-
-#### Scenario: A documented capability failure mode is untested
-
-- **WHEN** the documented list of capability failure modes includes a case the tests do not exercise
-- **THEN** the gap is visible
-- **AND** the case is added to the table or explicitly marked as unreachable with a reason
-
-#### Scenario: Required feature missing
-
-- **WHEN** a required capability is absent while a nominally preferred backend is present
-- **THEN** the decision logic is exercised for that snapshot
-
 ### Requirement: Destination enumeration SHALL be authoritative
 
 Any check that enumerates registered components SHALL derive the enumeration from the same
@@ -280,25 +259,3 @@ authoritative source the product uses, and SHALL fail if discovery is incomplete
 - **WHEN** the enumeration source cannot be read for one component
 - **THEN** the completeness check fails
 - **AND** it does not treat the omission as an acceptable floor
-
-### Requirement: A status-filtered classification check SHALL count the subjects it compared
-
-A test that claims to check classification on both sides of a critical boundary SHALL assert the number of subjects it actually compared. An assertion that runs only when a subject is not excluded SHALL NOT by itself satisfy this requirement. Exclusion, including an explicit numerical fallback, SHALL reduce the compared count. If the compared count is below the test's stated minimum, the test SHALL fail.
-
-#### Scenario: Both boundary samples are excluded
-
-- **WHEN** every sample a critical-boundary classification test would assert is excluded by a status filter
-- **THEN** the test fails
-- **AND** it does not report as passed
-
-#### Scenario: One side of the boundary is excluded
-
-- **WHEN** only one of the two boundary samples is compared
-- **THEN** the test fails
-- **AND** the failure names the expected minimum and the actual compared count
-
-#### Scenario: Both sides are compared and agree
-
-- **WHEN** one sample below the critical boundary and one sample above it are both compared
-- **AND** each has the classification the test claims for that side
-- **THEN** the test passes

@@ -6,36 +6,27 @@ TBD - created by archiving change m12-repository-integrity. Update Purpose after
 ## Requirements
 
 ### Requirement: Active executor instructions are unambiguous
-
-The repository SHALL expose one current executor route that cannot be mistaken for a completed historical campaign. Current execution inventories SHALL derive active and archived populations and checklist completion from the repository at the stated revision or lifecycle stage, include newly proposed follow-up changes, and distinguish completed active changes awaiting archive from unfinished work. The executor route SHALL preserve the authoritative shared-file ordering unless an explicitly assigned, bounded correction takes precedence for that session.
+Repository governance files (`AGENTS.md`, `openspec/project.md`, `.agent/QUALITY_GATES.md`) MUST accurately describe the 2.5D Cosmic Atlas architecture, zero-dependency WebGL2 + Canvas 2D stack, and active verification commands without contradicting the reboot charter.
 
 #### Scenario: Fresh autonomous agent starts from repository root
-
-- **GIVEN** an agent with no prior session context
-- **WHEN** it reads the documented startup path
-- **THEN** it SHALL be routed to the current OpenSpec campaign order
-- **AND** it SHALL NOT be instructed to restart completed M0–M11 work.
+- **GIVEN** the completed legacy cutover
+- **WHEN** a fresh agent reads `AGENTS.md`, `.agent/START_HERE.md`, and `openspec/project.md`
+- **THEN** they MUST agree on the 2.5D Cosmic Atlas architecture and MUST NOT instruct agents to maintain retired GR physics or `three/webgpu` shaders
 
 #### Scenario: A follow-up proposal changes the inventory
-
-- **GIVEN** a new follow-up change has been proposed and its implementation checklist remains unfinished
-- **WHEN** the current execution inventory is refreshed
-- **THEN** that change SHALL be counted and identified as unfinished active work
-- **AND** the active and archived subtotals SHALL reconcile with the actual folders and task lists rather than a copied historical total.
+- **GIVEN** a new OpenSpec change is added or archived
+- **WHEN** `openspec validate --all --strict` and `npm run check:status-honesty` run
+- **THEN** status headers and task counts MUST stay synchronized
 
 #### Scenario: A completed change is waiting to be archived
-
-- **GIVEN** an active change has completed its implementation checklist but has not been archived
-- **WHEN** its status is described
-- **THEN** it SHALL be distinguished from both archived changes and unfinished active changes
-- **AND** it SHALL NOT be queued for re-application merely because its folder remains active.
+- **GIVEN** all tasks in a change's `tasks.md` are checked with evidence
+- **WHEN** the change is synced and archived
+- **THEN** `openspec validate --archived --strict` MUST pass
 
 #### Scenario: The assigned correction is complete
-
-- **GIVEN** a session is assigned only a planning-baseline correction
-- **WHEN** the correction's acceptance criteria pass
-- **THEN** its handoff SHALL preserve the existing shared-file ordering for later work
-- **AND** the correction session SHALL NOT automatically launch unrelated runtime implementation or restart a closed campaign.
+- **GIVEN** the reboot cutover tasks are complete
+- **WHEN** `.agent/STATE.md` is updated
+- **THEN** it MUST record exact verification evidence and the next truthful state
 
 ### Requirement: Dependency policy matches manifests
 
@@ -141,14 +132,3 @@ README and current-state claims SHALL describe the actually implemented/validate
 - **THEN** each result SHALL identify the exact command and whether it was gathered before or after archiving
 - **AND** change-only and spec-only totals SHALL describe their respective populations
 - **AND** the aggregate total SHALL count only the items actually validated by that command, not every archived campaign.
-
-### Requirement: Integrity hardening does not change scientific rendering accidentally
-
-Repository-integrity work SHALL not alter visual/scientific output unless a separate specified behavior change requires it.
-
-#### Scenario: Integrity pass changes a visual golden
-
-- **GIVEN** only control-plane, dependency-policy, CI, test synchronization, benchmark invocation or documentation work is intended
-- **WHEN** a visual baseline differs
-- **THEN** the difference SHALL be treated as an unexpected regression and investigated
-- **AND** the baseline SHALL NOT be regenerated merely to close the integrity change.

@@ -1,7 +1,7 @@
 # Proposal — Eight-Domain Adversarial Qualification & Codex-Reviewed PR Delivery
 
-> **implementation status: NOT STARTED**
-> Phase A planning artifact (`COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`) awaiting explicit Owner Approval at Gate A.
+> **implementation status: IN PROGRESS**
+> Locally qualified across Tiers 1–3 with independent adversarial review (`APPROVE WITH MINOR NOTES`, 0 P0/P1) and OpenSpec archival of Changes 1–5 complete. Task 1.4 (Tier 4 physical MacBook Air M5 & iPhone 16 Pro) remains explicitly `PENDING (Owner-Assisted Physical Device Qualification)`.
 
 ## Why
 

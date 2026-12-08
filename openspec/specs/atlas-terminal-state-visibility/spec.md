@@ -6,34 +6,27 @@ Makes a lost graphics device and a slow destination open visible and actionable 
 ## Requirements
 
 ### Requirement: A session-terminal graphics failure SHALL be visible outside the control panel
-
-When the rendering device is lost and the session cannot continue, the product SHALL present a terminal state the user can perceive with the control panel collapsed, on a narrow viewport, and after the panel is rebuilt. The presentation SHALL use the repository's existing graphics-device-lost remediation copy, SHALL state that rendering cannot continue, and SHALL offer reload as the recovery action. It SHALL NOT be presented as a recoverable destination-preparation failure. A status line inside the control panel MAY mirror the same fact and SHALL NOT be the only surface.
+Session-terminal and recoverable graphics/asset error banners MUST mount in a dedicated top-level alert container outside all collapsible or Hide-UI subtrees so they remain visible and actionable in every layout state.
 
 #### Scenario: Device loss while the panel is collapsed
-
-- **WHEN** the graphics device is lost and the control panel is collapsed
-- **THEN** the user can still perceive a terminal message
-- **AND** the message is not inside a subtree removed from the accessibility tree
-- **AND** the message offers a reload action
+- **GIVEN** the visitor has enabled interface-free mode (`H`) or closed all popovers
+- **WHEN** a destination asset fails to load or WebGL context is lost without restoration
+- **THEN** the `#atlas-alerts` banner (`role="alert"`) MUST appear visibly with Retry / Return-to-Overview actions
 
 #### Scenario: Device loss survives a panel rebuild
-
-- **WHEN** the graphics device is lost and the control panel is later rebuilt
-- **THEN** the terminal message remains visible
-- **AND** it is not destroyed by the rebuild
+- **GIVEN** an active graphics/context-loss alert is displayed in `#atlas-alerts`
+- **WHEN** the UI updates contextual captions or settings state
+- **THEN** the alert MUST remain mounted and visible
 
 #### Scenario: Device loss is not a destination retry
-
-- **WHEN** the graphics device is lost
-- **THEN** the presentation says rendering cannot continue until the page is reloaded
-- **AND** it does not offer a destination retry as the recovery action
-- **AND** the meaning is available as text and is not conveyed by colour alone
+- **GIVEN** an unrecoverable graphics context loss occurs
+- **WHEN** the alert renders
+- **THEN** it MUST present session-level recovery (Reload or Canvas 2D fallback notice) rather than a misleading single-destination retry
 
 #### Scenario: Assistive announcement
-
-- **WHEN** the terminal graphics failure appears
-- **THEN** it is announced through an assertive live region
-- **AND** the announcement names the failure rather than only changing a status colour
+- **GIVEN** a terminal or recoverable error occurs
+- **WHEN** the alert mounts in `#atlas-alerts`
+- **THEN** it MUST carry `role="alert"` so assistive technologies announce it immediately
 
 ### Requirement: A slow destination preparation SHALL be announced before it fails
 
@@ -82,11 +75,9 @@ If the graphics device is lost while a transition overlay is occluding the scene
 - **AND** overlay rendering is left unchanged
 
 ### Requirement: These surfaces SHALL NOT move the pinned shell geometry
-
-The terminal and slow-preparation surfaces SHALL be presented without changing the pinned top bar height or control-panel width that the visual-regression viewport depends on. They SHALL NOT add a destination, a new scientific control, or a restyle of the instrument console.
+Alert and slow-loading banners MUST float cleanly over the full-bleed canvas without causing layout shift or clipping the active viewport on desktop (`1280×800`) or mobile (`390×844`).
 
 #### Scenario: Status surfaces do not resize the instrument chrome
-
-- **WHEN** either surface is shown at the visual-regression viewport
-- **THEN** the top bar height and control-panel width remain the pinned values
-- **AND** the canvas element box used by visual regression does not change because the surface appeared
+- **GIVEN** a destination takes longer than the slow-load threshold to fetch assets
+- **WHEN** the slow-load indicator or error banner appears
+- **THEN** the full-bleed canvas bounding box MUST remain unchanged at `100%` viewport dimensions

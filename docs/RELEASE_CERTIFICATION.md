@@ -1,281 +1,92 @@
-# Release certification — Browser Blackhole
+# Release Certification — Cosmic Atlas (2.5D Reboot)
 
-Change: `openspec/changes/archive/2026-10-03-final-production-readiness`.
-Certified: 2026-08-27 (commit `7d55423`); **re-certified 2026-09-12 at `bbd71ef`** (see §0 below).
-
-This report records the evidence for the final production-readiness campaign. It
-supersedes any earlier "campaign complete" claim that predated a green hosted CI.
-
-**Authoritative gate table (3.1):** the 2026-10-17 hardening re-certification
-below is the single authoritative gate record. The 2026-09-12 (§0) and
-2026-08-27 runs are preserved as **superseded evidence** — dated artifacts of
-their runs, not second authorities (3.2). The `npm audit` claim carries its
-own date and re-check rule (3.3/3.5).
-
-## 2026-10-17 hardening re-certification (AUTHORITATIVE)
-
-Certified: 2026-10-17, at the `documentation-truthfulness-realignment`
-close-out on `main`. This completes the `docs/MASTER_PLAN.md` hardening
-campaign: every P0/P1/P2/P3 finding in the §4 register is struck (Q, E, A,
-U, R, V, B, O, D lanes; A-07/Q-06/Q-08 included; L-01/L-02 remain deferred
-by plan as non-completion criteria).
-
-| Gate | Result |
-| --- | --- |
-| `npm run format:check` | PASS |
-| `npm run lint` (eslint) | PASS |
-| `npm run typecheck` (tsc) | PASS |
-| `npm run test` (vitest) | PASS — **756/756 across 66 files** (incl. the golden-inventory, service-lifecycle contract, command-surface-adjacent and deployment-contract gates) |
-| `npm run build` | PASS — no source maps, no machine-local paths, hook-free (check-no-test-hook) |
-| Full Playwright suite (`--project=default`) | PASS — **309/309 + 1 documented skip** (incl. visual-goldens 43/43 and cinematic-goldens 8/8 in-suite) |
-| Firefox matrix (`--project=firefox`) | PASS — 4/4 |
-| `npm audit --audit-level=high` | PASS — **0 vulnerabilities**, re-checked 2026-10-17 (3.5: re-check at every certification) |
-| `openspec validate --all --strict` | PASS — 18/18 |
-| Command-surface check | PASS — every documented `npm run` exists |
-| Deployment contract test | PASS — deep links + asset 404 semantics against a plain static server |
-
-Host: Windows 11 local capable runner; Playwright `channel: msedge`
-(hardware WebGPU, `nvidia lovelace`); `E2E_PORT=4219`; `--workers=1`.
-Note for future runners: browser gates must NOT run under `CI=1` on this
-host (that silently switches to the GPU-less bundled Chromium — see
-`.agent/STATE.md` 2026-10-17 session (1)).
-
-Completed OpenSpec changes are archived into `openspec/specs/` (12 capability
-baselines); `spatial-atlas-continuous-navigation` remains an unarchived
-0/123 planning change by design.
-
-## §0 — Re-certification at HEAD (`bbd71ef`, 2026-09-12)
-
-The 2026-08-27 certification covered commit `7d55423`. Since then the repository
-advanced through two shipped campaigns on `main`:
-
-1. **Whole-atlas performance optimization** — certified at `179eb56`
-   (2026-09-10); see `docs/PERFORMANCE_CERTIFICATION.md`.
-2. **UI/UX product-surface redesign ("Instrument Console")** — committed at
-   `932370b`, closed by `bbd71ef` (2026-09-11); see `docs/UI_DESIGN_SYSTEM.md`
-   and the `2026-09-11` session section of `.agent/STATE.md`.
-
-Neither campaign weakened a numerical tolerance, loosened an assertion, or
-re-baselined a golden. The release certification is therefore re-verified at
-the current HEAD rather than re-asserted from the August baseline.
-
-### Environment
-
-| Item | Value |
-| --- | --- |
-| Machine | Windows 11 (local capable runner) |
-| Browser | headed Microsoft Edge / Chromium 151 (Playwright `channel: msedge`) |
-| GPU | NVIDIA RTX 4050 Laptop GPU — D3D11, `nvidia lovelace`, `timestampQuery:true`, `storageBuffers:true` |
-| Node | v22.22.2 |
-| Host state | quiet (0 extraneous node/browser processes); prior cinematic-golden timeouts were reproduced as host-speed artifacts and cleared here |
-
-### Gate A — repository health (PASS)
-
-- `npm run format:check` — PASS (All matched files use Prettier code style).
-- `npm run lint` (eslint) — PASS.
-- `npm run typecheck` (`tsc --noEmit`) — PASS (18.3s).
-- `npm run test` (vitest) — PASS, **631/631 across 46 files** (10.16s).
-- `npm run build` (`tsc --noEmit` + `vite build`) — PASS; built in 9.23s;
-  largest chunk `three.webgpu` 1,033 kB (283.61 kB gzip); no source maps; no
-  machine-local paths or secrets in `dist/`.
-- `npm audit` — **0 vulnerabilities** AS OF 2026-09-12 (196 dependencies:
-  2 prod, 195 dev, 55 optional). **Dated claim (3.3):** at the 2026-10-17
-  hardening audit this had drifted to 2 HIGH (brace-expansion, source-map-js)
-  — both dev-only toolchain, both with fixes available; `npm audit fix`
-  remediated them via the lockfile and the high+ audit gate now runs in the
-  hosted quality job (`operations-and-deployment-readiness` O-02). **This
-  result must be RE-CHECKED at every certification, never carried forward
-  (3.5).**
-- No `TODO`/`FIXME`/`HACK` markers in `src/`.
-
-### Gate D — visual correctness (PASS)
-
-- `visual-goldens.spec.ts --workers=1` — **43/43 PASS**, 0 failures.
-  Deterministic seeds/camera/viewport/render-scale unchanged; no golden
-  re-baselined.
-- `cinematic-goldens.spec.ts` (serial, 180s/test) — **8/8 PASS** (18.0m).
-  Every scene passed with SSIM 0.986264–0.999989 and every temporal metric
-  (meanLumaDelta, edgeFlickerPercent, saturationPercent) inside threshold.
-  This closes the one item the 2026-09-11 session recorded as
-  environment-deferred: on a quiet host every previously-timed-out cinematic
-  golden passes, so **no golden was weakened or re-baselined to clear it**.
-
-| Scene | SSIM | meanLuma | edgeFlicker% |
-| --- | --- | --- | --- |
-| CIN_BH_CLASSIC | 0.998959 | 25.65 | 10.15 |
-| CIN_NS_SURFACE | 0.999872 | 28.48 | 4.24 |
-| CIN_SN_EXPANSION | 0.986264 | 11.33 | 0.92 |
-| CIN_TDE_DEBRIS | 0.999883 | 3.94 | 4.17 |
-| CIN_CM_KILONOVA | 0.999799 | 6.49 | 3.01 |
-| CIN_AGN_NUCLEAR | 0.999943 | 3.92 | 3.72 |
-| CIN_BBH_INSPIRAL | 0.999974 | 3.93 | 2.86 |
-| CIN_GALAXY_BRIDGE | 0.999989 | 1.95 | 5.65 |
-
-### Gate B/F — browser/runtime + compatibility (PASS)
-
-- Full non-golden Playwright suite (`default` project, 43 spec files) —
-  **224 passed / 1 skipped / 0 failed** (10.4m). The single skip is the
-  documented WebGL2-LUT parity row (`integrator-parity` webgl2,lut), skipped
-  because the Schwarzschild LUT acceleration is WebGPU-only by design (see
-  `docs/COMPATIBILITY_MATRIX.md` "Backend capability semantics").
-- Firefox second-engine matrix (`--project=firefox`, serial) — **4/4 PASS**
-  (25.5s): root terminal state, atlas-shell boot, reload resilience, root
-  reload health.
-- The UI-redesign geometry contract was preserved: at 1280×800 the topbar is
-  73px, `#viewport` 972.813×727, canvas backing store 972×727 @ DPR 1, panel
-  307.188px — byte-identical to the pre-redesign measurements, so the 51
-  goldens remain valid without re-baselining.
-
-### Gate G — resilience/security/provenance (PASS)
-
-- `dist/` contains no source maps, no machine-local absolute paths, no
-  secrets/credentials.
-- Root MIT `LICENSE`; binary `*.bin` assets are SHA-256-checksummed with
-  documented reproduction (`docs/ASSET_PROVENANCE.md`); no third-party paper
-  PDFs or raw datasets committed.
-- No runtime backend/API key/secret required for the core app; the Refero MCP
-  credential used for design research lives only in the local user MCP config
-  and is never bundled.
-
-### Known non-defects (environment artifacts, not regressions)
-
-- **Playwright worker-teardown hang on Windows.** After every test result is
-  reported, 1–4 worker processes fail to exit within the 300s
-  `forceKill` ceiling and are force-killed; Playwright prints
-  `Error: worker-N process did not exit within 300000ms after stop,
-  force-killed it` and exits with code 1. **No test fails and no test is left
-  unreported** — the summary line (`224 passed (10.4m)` / `8 passed (18.0m)`)
-  is always emitted. This is a harness-teardown artifact on this Windows +
-  ANGLE/WebGPU host, not a product defect; the same machine produced clean
-  exits for the August and 2026-09-10 certifications, so it is tracked as a
-  Low-severity environment note rather than a release blocker.
-
-### Re-certification verdict
-
-**`PRODUCTION READY`** at `bbd71ef`.
-
-- P0 = 0, P1 = 0 (ledger `openspec/changes/archive/2026-10-03-final-production-readiness/ledger.md`
-  unchanged since `7d55423`; no new P0/P1 introduced by the performance or UI
-  campaigns).
-- Gates A–H pass on the local capable runner; the GPU-heavy golden/cinematic
-  suites and the Firefox matrix are local-capable-runner evidence (hosted CI
-  remains `quality` + `browser-smoke` only — see §"CI" below).
-- The one environment-deferred item from 2026-09-11 (cinematic goldens) is
-  resolved: 8/8 pass on a quiet host.
+- **Product:** Cosmic Atlas — zero-runtime-dependency 2.5D illustrated space atlas (WebGL2 + Canvas 2D fallback)
+- **Branch:** `reboot/cosmic-atlas-25d`
+- **Baseline Commit:** `d699e11` (retired v1 relativistic black-hole simulator preserved verbatim at annotated Git tag `archive/v1-relativistic-simulator-d699e11`)
+- **Active Release Change:** `openspec/changes/reboot-release-qualification-and-delivery/`
+- **Date:** 2026-12-08
+- **Overall Qualification Status:** **`LOCALLY QUALIFIED / READY FOR OWNER DEVICE VERIFICATION`**
+- **Full Cross-Platform Certification Status:** **`PARTIALLY QUALIFIED`** (Tier 4 physical Apple hardware checks remain **`PENDING (Owner-Assisted Physical Device Qualification)`** until actual owner test evidence is recorded or an explicit owner merge waiver is granted; public deployment remains unauthorized)
 
 ---
 
-## Repository
+## 1. Four-Tier Verification Taxonomy
 
-- Branch: `main`
-- CI-fix-complete commit: `79b2da9` (architecture: hosted `quality` + `browser-smoke`)
-- Landing fix (F-07): `7d55423` (bare root → `/atlas/black-hole`)
-- Certification/doc-closure commit: `7d55423` and the docs follow-up on `main`
-- Working tree: clean at certification
-- Runtime: Node 22 (CI) / v24.3.0 (local dev); npm 11.4.2
-- Dependencies: exact-pinned in `package.json` + `package-lock.json`; `npm ci` reproduces the lockfile; `npm audit` 0 vulnerabilities as of 2026-08-27 (dated — re-check at every certification, 3.5)
+Every browser and device claim in this report is classified into one of four distinct tiers and is never conflated across tiers:
 
-## Defects (ledger: `openspec/changes/archive/2026-10-03-final-production-readiness/ledger.md`)
+| Tier | Scope | Status | Evidence Summary |
+| --- | --- | --- | --- |
+| **Tier 1 — Unit & Static Gates (+ Automated Browser Assertions)** | Format, lint, TypeScript strict check, Vitest unit suite, production bundle & security gates, offline asset manifest verification, headless Playwright functional/accessibility/soak assertions | **PASS** | `npm run check` PASS (10 unit files / 51 unit tests, `24.51 kB` gzipped JS, `check:no-test-hook` PASS); `npm audit --audit-level=high` exit `0`; `process_assets.py --verify-only` PASS (`32/32` assets); Playwright `14/14` PASS |
+| **Tier 2 — Automated Browser / Engine Emulation** | Playwright viewport/DPR/touch emulation (`390×844@2x`, `844×390`, `768×1024`, `1920×800`), Fast-4G network throttling, SwiftShader software WebGL2, Playwright WebKit on Windows (Safari-engine proxy only) | **PASS** | 5-viewport zero horizontal overflow; SwiftShader `economy` `rAF p95 = 16.8–33.2 ms`; Playwright WebKit `balanced` `rAF p95 = 24–33 ms`; mobile touch targets `>= 44 px` |
+| **Tier 3 — Real Local Browsers** | Desktop browser execution on Windows 11 host (`Edge` GPU, `Firefox`, `Playwright WebKit`, `SwiftShader`) | **PASS** | Edge GPU Fast-4G startup `989–1030 ms`, `rAF p95 = 6.20 ms`, `VRAM = 9.84 MB`; Firefox `rAF p95 = 12.12 ms`; `0` console/WebGL/page errors across all 4 engines |
+| **Tier 4 — Owner-Assisted Physical Apple Hardware** | Physical **MacBook Air M5 (macOS Safari)** and physical **iPhone 16 Pro (iOS Safari)** | **`PENDING (Owner-Assisted Physical Device Qualification)`** | Physical Apple hardware is not available on this Windows 11 host. Must NOT be labeled verified until actual owner evidence is logged in §4 below. |
 
-- P0: **0**
-- P1: **0** (F-01a/F-01b resolved by the local-gate CI architecture — no P1 remains in shipped code paths)
-- P2: 0 open (F-02 goldens and F-06 Firefox resolved as documented local capable-runner gates)
-- P3: 0 open (F-03 `.gitattributes` fixed; F-05 stale comment fixed; F-04 closed by this report)
-- Accepted limitations: hosted CI cannot run the GPU-heavy browser suite (see Compatibility); it is a local capable-runner gate with recorded evidence.
+---
 
-Hard requirement met: **P0 = 0, P1 = 0.**
+## 2. Eight-Domain Release Qualification Matrix
 
-## Superseded evidence — 2026-08-27 certification run (dated appendix)
+| # | Domain | Verification Tier | Status | Exact Measured Evidence |
+| --- | --- | --- | --- | --- |
+| 1 | **Functional Exploration** | Tier 1 (Automated) | **PASS** | All 10 handcrafted scenes across 3 scales (`overview` → `region` → `destination`) and 3 symmetric sibling pairs verified via `tests/browser/universe-10-scenes.spec.ts`, `vertical-slice-gate.spec.ts`, `compositor-25d.spec.ts`, and `soak-and-perf.spec.ts` (`14/14` Playwright E2E PASS). Bidirectional anchor-directed zoom-crossfade (`500–700 ms`, `180 ms` under `?rm=1`), deep links (`/atlas/<node-id>`, `?redirect=` SPA fallback), graceful handling of retired `/?legacy=1`, rapid/interrupted navigation aborting stale fetches (`0` leaked textures), simulated `webglcontextlost`/`webglcontextrestored` recovery, and failed-fetch `Retry`/`Overview` recovery all verified. |
+| 2 | **Artistic Consistency** | Tier 2 / Tier 3 | **PASS** | **32/32** artworks across all 10 scenes (`astral-chart`, `obsidian-rift`, `eventide-maw`, `ember-reach`, `solaris-crown`, `cinder-belt`, `aethel-veil`, `crystal-nursery`, `verdant-halo`, `echo-pulsar`) + `shared-base` generated via deterministic offline Pillow pipeline (`tools/asset-pipeline/process_assets.py`), inspected on `#05060c` + checkerboard standalone sheets and live `1280×800` captures, and marked `"accepted"` in `public/assets/manifest.json` with zero machine-local paths. Combined archival masters + 3 runtime WebP tiers = **`13.54 MB / 30.00 MB` cap** (`process_assets.py --verify-only` PASS). Prompt ledgers recorded under `docs/design/prompts/`. |
+| 3 | **Rendering & Spatial Experience** | Tier 1 / Tier 2 / Tier 3 | **PASS** | **`ADR-001` locked `Accepted`** — custom 2.5D multi-layer parallax compositor (`src/engine/{webgl2Compositor,canvas2dCompositor,compositorFactory,types}.ts`) measures **`902 LOC`** (`<= 1,500 LOC` ceiling). Multi-layer parallax (`0.05`–`0.88`) with aspect-preserving cover/contain scaling and `>= 1.18` overscan (`0 px` exposed artwork border at pan/zoom bounds), `corona-pulse` and `radial-shimmer` accents, automatic and explicit (`?backend=canvas2d`) Canvas 2D fallback parity, spatial hotspot alignment via `Camera25D.worldToScreen`, and Reduced Motion (`?rm=1` / `[data-reduced-motion="true"]`) with `0` idle draws when stationary. |
+| 4 | **Performance & Resource Efficiency** | Tier 2 / Tier 3 | **PASS** | Initial production JS bundle: `86.19 kB` raw / **`24.51 kB` gzipped** (`<= 50 KB` budget), zero runtime dependencies (`"dependencies": {}`). Edge GPU (`balanced`, Fast-4G cold): startup **`989–1030 ms`** (`<= 3.0 s` cold), **`rAF p95 = 6.20 ms`** (`<= 16.7 ms`), `CPU p95 = 0.20 ms`, `longTasks = 0`, `VRAM = 9.84 MB` (`<= 26 MB` cap). SwiftShader (`economy`): **`rAF p95 = 16.8–33.2 ms`** (`<= 33.3 ms`) with full layers + particles + `radial-shimmer`, `VRAM = 5.21 MB` (`<= 14 MB` cap). Firefox (`balanced`): startup `990 ms`, **`rAF p95 = 12.12 ms`**, `CPU p95 = 1.00 ms`. Playwright WebKit (`balanced`): startup `678 ms`, **`rAF p95 = 24–33 ms`**, `CPU p95 = 1.00 ms`. 25-hop all-10-scenes soak (`tests/browser/soak-and-perf.spec.ts`) returns live texture count to single-scene baseline (`0` leaks), stays within bounded heap guard (`< 2.5×` without forced GC), pauses draws on `document.hidden === true` (`0` frames/sec), and enforces `QualityController` hysteresis (`4 s` downgrade / `8 s` upgrade cooldown). |
+| 5 | **Cross-Platform & Device Compatibility** | Tier 1–3 PASS; **Tier 4 PENDING** | **LOCAL PASS / TIER 4 PENDING** | Local Tier 1–3 engines (Edge GPU, Chromium SwiftShader, Firefox, Playwright WebKit) PASS with `0` console/page errors; 5-viewport layout check (`1280×800`, `1920×800`, `768×1024`, `390×844`, `844×390`) passes with `0 px` horizontal overflow. Physical **MacBook Air M5 (macOS Safari)** and physical **iPhone 16 Pro (iOS Safari)** remain **`PENDING (Owner-Assisted Physical Device Qualification)`** (see §4). |
+| 6 | **Usability & Accessibility** | Tier 1 / Tier 2 | **PASS** | Minimalist full-bleed `100vw × 100dvh` canvas-first HUD (`src/ui/shell.ts`), full keyboard operability (`K`/`/` Wayfinder `<dialog>` with empty-search recovery and single-`Escape` dismissal, `Escape` Up, `H` Hide-UI with discoverable `Show UI` pill and persistent `#atlas-alerts` (`role="alert"`) mounted outside hidden HUD, arrows/`+`/`-`/`0` camera), Settings in-place DOM updates preserving focus + safe `localStorage` fallback, semantic `<nav>`/`<button>` spatial hotspot overlay (`aria-live="polite"`), `>= 44 px` mobile touch targets (`390×844`), honest fictional/editorial About disclosure (*Imagined Cosmic Landmark* + real-world inspiration), `?rm=1` parity, and in-page WCAG/ARIA DOM audit (`0` violations) verified in `tests/browser/minimalist-shell-a11y.spec.ts`. |
+| 7 | **Engineering Quality & Security** | Tier 1 (Local & CI) | **PASS** | `npm run check` PASS: Prettier (`format:check`), ESLint (`lint`), `tsc --noEmit` (`exactOptionalPropertyTypes` + `noUncheckedIndexedAccess`), Vitest (`10` unit files / `51` unit tests including `deploymentContract.test.ts`, `universeGraph.test.ts`, `checkNoTestHook.test.ts`), Vite production build (`24.51 kB` gzipped, no source maps), `check:command-surface`, `check:status-honesty`, and `check:no-test-hook` PASS (zero `__ATLAS_APP__` hook in production bundle). Zero `innerHTML`/`outerHTML`/`insertAdjacentHTML` in runtime code. `npm audit --audit-level=high` PASS (`exit 0`, re-checked 2026-12-08; must be re-checked at every certification). Static deployment contract (`public/_redirects`, `public/404.html`) verified. Annotated archival tag `archive/v1-relativistic-simulator-d699e11` verified at `d699e11`. |
+| 8 | **Release Verification** | Local + GitHub CI & Codex Review | **IN PROGRESS (Local Gates PASS; Hosted PR/Codex Loop Pending Push)** | Completed Changes 1–5 synced and archived into `openspec/specs/` via native OpenSpec CLI; `openspec validate --all --strict` and `openspec validate --archived --strict` PASS; Change 6 remains active until Tier 4 physical-device qualification closes. Independent adversarial diff review, branch/tag push, hosted CI run (`quality` + `browser-smoke` + `dependency-review`), and GitHub `@codex review` remediation loop execute in the final PR delivery step. |
 
-The table below is the ORIGINAL 2026-08-27 run (commit `7d55423`, msedge +
-AMD RDNA-2). It is preserved verbatim as a dated artifact — it is NOT an
-authoritative table (see the header). Its counts (515/515 across 35 files)
-describe that run only; the authoritative counts are the §0
-re-certification's.
+---
 
-## Quality gates (local, capable WebGPU runner — msedge + AMD RDNA-2, Windows 11)
+## 3. Detailed Local Benchmark & Gate Evidence
 
-| Gate | Result |
-| --- | --- |
-| `npm run format:check` | PASS (verified on an LF worktree; CRLF-safe via `.gitattributes`) |
-| `npm run lint` (eslint) | PASS |
-| `npm run typecheck` (tsc) | PASS |
-| `npm run test` (vitest) | PASS — 515/515 across 35 files |
-| `npm run build` (tsc + vite) | PASS — no source maps, largest chunk `three.webgpu` 1.03 MB (283 KB gzip) |
-| Full non-golden Playwright suite | PASS — 131/131 |
-| Visual goldens (`visual-goldens.spec.ts`) | PASS — 43/43, twice-stable (pass 1 + pass 2, both exit 0) |
-| Firefox second-engine matrix (`--project=firefox`) | PASS — 4/4 (local capable machine) |
-| `npm audit` | PASS — 0 vulnerabilities (as of 2026-08-27; re-check at every certification) |
+### 3.1 Static, Unit & Asset Gates
 
-## CI (hosted GitHub Actions)
-
-Topology: `quality` (format/lint/typecheck/unit/build) + `browser-smoke`
-(Chromium, WebGL2 fallback; `smoke.spec.ts` boot/fallback/unsupported).
-
-Consecutive green runs on `main`, commit `79b2da9` (flaky-risk gate = `browser-smoke`):
-
-1. run `33079109595` (first push) — `quality` PASS, `browser-smoke` PASS
-2. run `33079109595` (re-run 1) — `quality` PASS, `browser-smoke` PASS
-3. run `33079109595` (re-run 2) — `quality` PASS, `browser-smoke` PASS
-
-All three runs executed the identical `79b2da9` tree (GitHub re-run replays the
-same commit's workflow, isolating run-to-run stability from code changes).
-
-Additional green runs confirm stability across the closure commits:
-`33080284207` (`983f55e`) and `33082161360` (`7d55423`) — both `quality` +
-`browser-smoke` PASS. Total: 5 consecutive green hosted runs across the final
-three commits.
-
-## Production build & deployment
-
-- Clean `npm ci && npm run build` from lockfile succeeds.
-- `dist/` contains no source maps (`sourcemap: false`) and no secrets/machine-local paths.
-- SPA deep-link fallback, `index.html` no-cache, and asset caching are documented in `docs/DEPLOYMENT.md`; deep-link boots are exercised by the browser suite; `npm run preview` serves `dist/` with SPA fallback.
-- No runtime backend/API key/secret required.
-
-## Performance
-
-Per-destination benchmark harnesses (`npm run bench:*`) report CPU/rAF frame time and, where the WebGPU backend exposes timestamp queries, true GPU pass time (`frameGpuMs` with `gpuTimingNote`). Benchmarks are run on known local hardware, never authoritative on shared hosted runners (`docs/BENCHMARK_MATRIX.md`). No unbounded resource growth: the resource-leak/torture suites pass on the capable runner.
-
-## Scientific fidelity (labels match implementation)
-
-| Destination | Class | Notes |
+| Gate | Command | Result |
 | --- | --- | --- |
-| Black Hole (+ Kerr presets) | DIRECT | Numerical Schwarzschild/Kerr backwards ray tracing; LUT auto-default; CPU/GPU parity corpora |
-| Neutron Star | DIRECT | Direct Schwarzschild surface ray tracing to the material surface; disclosed omissions |
-| Stellar Explosion | PROCEDURAL_SCIENTIFIC | Reduced core-collapse/hypernova/GRB models |
-| Compact Merger | PROCEDURAL_SCIENTIFIC | Closed-form inspiral (DIRECT reduced) + procedural post-merger |
-| Tidal Disruption | PROCEDURAL_SCIENTIFIC | Closed-form Kepler + reduced debris/shock model |
-| Quasar / AGN | PROCEDURAL_SCIENTIFIC | Per-zone mixed fidelity, disclosed |
-| Black-Hole Merger | DATA_DRIVEN | Source-locked SXS NR playback; illustrative lensing labeled |
-| Galaxy Collision | DATA_DRIVEN | Source-locked Toomre & Toomre restricted three-body; offline checksummed artifact |
+| Aggregate repository check | `npm run check` | **PASS** — Prettier, ESLint, `tsc --noEmit`, 10 unit files / 51 unit tests, Vite build (`dist/assets/index-*.js` = `86.19 kB` raw / **`24.51 kB` gzipped**), `check:command-surface`, `check:status-honesty`, `check:no-test-hook` (1 JS asset) |
+| High/Critical dependency audit | `npm audit --audit-level=high` | **PASS** — `exit 0` (`0` High, `0` Critical; dated 2026-12-08 — re-check at every certification) |
+| Offline asset manifest & budget | `python tools/asset-pipeline/process_assets.py --verify-only` | **PASS** — `32/32` accepted assets, `13.54 MB / 30.00 MB` combined cap |
+| Strict OpenSpec validation | `openspec validate --all --strict && openspec validate --archived --strict` | **PASS** — `exit 0` |
+| Full local Playwright 2.5D suite | `npm run e2e` | **PASS** — `14/14` tests across all 6 browser specs (`compositor-25d`, `vertical-slice-gate`, `vertical-slice-matrix`, `minimalist-shell-a11y`, `universe-10-scenes`, `soak-and-perf`) |
+| Archival v1 recovery tag | `git rev-parse archive/v1-relativistic-simulator-d699e11^{commit}` | **PASS** — resolves to `d699e11` |
 
-In-code descriptor labels were verified against the README/docs tables; numerical CPU/GPU parity corpora (Schwarzschild, Kerr, neutron-star surface) pass on the capable runner. No production claim exceeds the model actually running.
+### 3.2 Multi-Engine Performance Matrix (Local Windows 11 Host — Tier 2 / Tier 3)
 
-## Compatibility (only what was actually exercised)
+| Engine & Mode | Tier Classification | Startup (Cold) | rAF p95 | CPU p95 | Long Tasks (>50 ms) | Active VRAM | Console / WebGL Errors |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Microsoft Edge (GPU, `balanced`, Fast-4G)** | Tier 3 (Real Browser) + Tier 2 (Fast-4G) | `989–1030 ms` | `6.20 ms` | `0.20 ms` | `0` | `9.84 MB` | `0` |
+| **Chromium SwiftShader (Software WebGL2, `economy`)** | Tier 2 (Software Emulation) | — | `16.8–33.2 ms` | — | `0` | `5.21 MB` | `0` |
+| **Mozilla Firefox (`balanced`)** | Tier 3 (Real Browser) | `990 ms` | `12.12 ms` | `1.00 ms` | `0` | — | `0` |
+| **Playwright WebKit (`balanced`, Windows)** | Tier 2 (Safari-Engine Proxy) | `678 ms` | `24–33 ms` | `1.00 ms` | `0` | — | `0` |
 
-- Chromium + hardware WebGPU (Windows 11, AMD RDNA-2): SUPPORTED (primary) — local.
-- Chromium + forced WebGL2: SUPPORTED (fallback) — hosted `browser-smoke` + local.
-- Chromium + unsupported override: SUPPORTED (terminal UX) — hosted + local.
-- Firefox headless: fallback logic verified on a capable local machine (headless Firefox on a GPU-less host has no GL context — DEFERRED for hosted CI).
-- WebKit, real mobile devices: DEFERRED_ENVIRONMENT (unavailable) — see `docs/COMPATIBILITY_MATRIX.md`.
+---
 
-## Provenance / licensing
+## 4. Tier 4 Owner-Assisted Physical Device Verification Checklist (`PENDING`)
 
-Root MIT `LICENSE`; no committed third-party paper PDFs or raw datasets; only compact SHA-256-checksummed `*.bin` artifacts with documented reproduction (`docs/ASSET_PROVENANCE.md`, `docs/cosmic-atlas/DATA_SOURCES_*`).
+Physical **MacBook Air M5 (macOS Safari)** and physical **iPhone 16 Pro (iOS Safari)** hardware are unavailable on the local Windows 11 host. Status remains **`PENDING (Owner-Assisted Physical Device Qualification)`** until the owner executes the checklist below and records actual observations.
 
-## User acceptance
+### 4.1 MacBook Air M5 — macOS Safari (`PENDING`)
 
-Manual acceptance (headed WebGPU browser) found and fixed one P1 landing defect after the first automated "ready" pass: opening the bare site root landed on the legacy M0 diagnostic gradient with no way into the product (F-07). `main.ts` now redirects the bare root to `/atlas/black-hole`; verified that `/` renders the lensed black hole with the full 8-destination atlas navigation and controls, backend WebGPU, "Atlas ready". This is why real-user acceptance is a required gate distinct from the automated suite (the smoke had asserted the gradient as expected).
+1. **Boot & WebGL2 Visual Parity:** Open `/` (`astral-chart`) and traverse all 3 scales (`astral-chart` → `obsidian-rift` → `eventide-maw`, plus `ember-reach` and `aethel-veil` branches). Confirm crisp multi-layer parallax, zero exposed borders at pan/zoom limits, and no black/corrupted textures.
+2. **Canvas 2D Fallback Parity:** Open `/?backend=canvas2d` and confirm matching framing, parallax, and transitions with zero console errors.
+3. **Trackpad & Keyboard Navigation:** Verify smooth trackpad pan/pinch-zoom, `K` Wayfinder open/search/single-`Escape` dismiss, `Escape` Up navigation, arrows/`+`/`-`/`0` camera controls, and Settings tier switching without focus loss.
+4. **Reduced Motion & Hide-UI Recovery:** Open `/?rm=1` (or enable macOS Reduce Motion), confirm `180 ms` crossfade and static resting state; press `H` to hide UI and confirm the `Show UI` recovery pill restores HUD cleanly.
+5. **VRAM & Session Stability:** Perform 10+ consecutive scene transitions across all regions/destinations and confirm smooth responsiveness with zero Safari tab reloads or WebGL context-loss hangs.
 
-The full behavioral suite (navigation, presets, timeline, observer modes, resize, device-loss, accessibility, mobile/touch, resource-leak torture across all eight destinations) passes on the capable runner; goldens confirm the rendered output. No developer-only junk is shown by default (debug controls gated behind Debug mode; the legacy diagnostic harness is dev-only behind `?legacy=1`).
+### 4.2 iPhone 16 Pro — iOS Safari (`PENDING`)
 
-## Release verdict
+1. **Touch & Pinch Ergonomics:** Open `/` on iOS Safari; verify responsive single-finger drag panning, two-finger pinch zoom, and tap navigation across hotspots (`>= 44 px` touch targets) without accidental page scroll or rubber-banding glitches.
+2. **Orientation Changes:** Rotate between portrait (`390×844` class) and landscape (`844×390` class) across overview, region, and destination scenes; confirm full-bleed canvas resize, zero horizontal overflow, and readable unobscured HUD controls.
+3. **WebGL2 & Canvas 2D Parity:** Confirm default WebGL2 rendering and `/?backend=canvas2d` fallback both render cleanly without banding, alpha halos, or clipped foreground sprites.
+4. **VRAM & Thermal Stability (iOS Jetsam Guard):** Perform 10+ rapid scene hops across all 10 scenes; confirm single-scene GPU residency keeps memory stable with zero iOS Safari tab crashes or reloads.
+5. **Reduced Motion & Hide-UI Recovery:** Verify `/?rm=1` (or iOS Reduce Motion) disables idle drift/parallax motion cleanly, and verify Hide-UI (`Show UI` pill) remains tappable and recoverable in both orientations.
 
-**`PRODUCTION READY`**
+---
 
-- Hosted CI: `quality` + `browser-smoke` green on 3 consecutive runs of commit `79b2da9` (run `33079109595`, run and 2 re-runs).
-- Defects: P0 = 0, P1 = 0 (ledger: `openspec/changes/archive/2026-10-03-final-production-readiness/ledger.md`).
-- Local capable-runner evidence: 515/515 unit, 131/131 non-golden browser, 43/43 goldens twice-stable, 4/4 Firefox, `npm audit` 0 vulnerabilities (2026-08-27 figure — superseded evidence; re-check at every certification).
-- Every environment-limited gate (full GPU suite, goldens, Firefox, WebKit, real mobile devices) is recorded as local-capable-runner evidence or DEFERRED_ENVIRONMENT — never claimed as hosted-CI PASS.
-- Repository/OpenSpec/README/`.agent` state agree with this report as of commit `7d55423` and the docs follow-up on `main`.
+## 5. Qualification Status & Delivery Policy
+
+- **Current Verdict:** **`LOCALLY QUALIFIED / READY FOR OWNER DEVICE VERIFICATION`** (`PARTIALLY QUALIFIED` for full cross-platform release certification).
+- **Merge Policy:** Merging into `main` requires all local/hosted quality gates, `browser-smoke`, and `@codex review` remediation to pass, PLUS either logged Tier 4 physical Apple evidence in §4 or an explicit owner merge waiver keeping Tier 4 tracked as an open follow-up.
+- **Deployment Policy:** Public deployment remains separately unauthorized.
+- **Historical v1 Reference:** Prior v1 relativistic black-hole simulator certification records are preserved verbatim at annotated tag `archive/v1-relativistic-simulator-d699e11`.

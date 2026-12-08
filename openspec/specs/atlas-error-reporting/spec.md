@@ -96,21 +96,17 @@ SHALL be announced to assistive technology when it appears.
 - **THEN** the error remains visible
 
 ### Requirement: The unsupported-backend state SHALL carry remediation copy
-
-When no usable render backend is available, the product route SHALL present the repository's
-existing remediation guidance rather than a bare error code.
+When both WebGL2 and Canvas 2D contexts fail to initialize, or when critical scene assets fail to fetch or decode, the application MUST surface clear, non-technical remediation copy with explicit Retry and Return-to-Overview actions rather than WebGPU/Three.js-specific error messages or a blank canvas.
 
 #### Scenario: Unsupported backend on the product route
-
-- **WHEN** the application boots on a browser with neither WebGPU nor WebGL2
-- **THEN** the user sees guidance describing what is required and what to try
-- **AND** the presentation is not limited to an error code
+- **GIVEN** a browser environment where both WebGL2 and Canvas 2D contexts fail to initialize
+- **WHEN** the user opens the Cosmic Atlas product route
+- **THEN** the error surface MUST display actionable browser-compatibility remediation copy rather than a blank canvas
 
 #### Scenario: Guidance matches the legacy route's standard
-
-- **WHEN** the product and legacy routes reach their unsupported state
-- **THEN** both present remediation guidance to the user
-- **AND** neither presents a bare code as the whole message
+- **GIVEN** a destination's critical artwork fails to load or decode on the product route
+- **WHEN** the transition fails
+- **THEN** the error surface MUST announce the failure via `role="alert"` with clear remediation guidance, Retry, and Return-to-Overview controls
 
 ### Requirement: A stalled destination preparation SHALL terminate
 

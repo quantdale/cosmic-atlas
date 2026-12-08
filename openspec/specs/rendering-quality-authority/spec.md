@@ -8,56 +8,45 @@ application reports describes the frame it claims to describe.
 ## Requirements
 
 ### Requirement: A quality tier change SHALL be applied to the drawing buffer
-
-When the adaptive quality authority changes tier, the application SHALL re-apply the render
-resolution associated with that tier to the drawing buffer, through the same path a viewport resize
-uses. A tier change SHALL NOT leave the buffer at the previous tier's resolution.
+Changing the quality tier (`economy`, `balanced`, `high`) MUST update the capped canvas DPR/backing store, active layer/particle cap, and WebP variant selection cleanly without visual corruption.
 
 #### Scenario: Automatic tier drop changes the buffer
-
-- **WHEN** the quality authority drops from a higher tier to a lower tier
-- **THEN** the drawing buffer's pixel dimensions are recomputed for the new tier
-- **AND** the new dimensions differ from the previous tier's whenever the tiers' render scales
-  differ
+- **GIVEN** Cosmic Atlas is running in `auto` mode at `balanced`
+- **WHEN** sustained frame times exceed the downgrade threshold for `4 s`
+- **THEN** `QualityController` MUST step down to `economy` and clamp backing DPR to `1.0×` (`<= 960×540` / `720p`)
 
 #### Scenario: Automatic tier raise changes the buffer
-
-- **WHEN** the quality authority raises the tier
-- **THEN** the drawing buffer's pixel dimensions are recomputed for the new tier
+- **GIVEN** Cosmic Atlas is running in `auto` mode at `economy`
+- **WHEN** sustained frame times stay below the upgrade threshold for `8 s`
+- **THEN** `QualityController` MUST step up to `balanced` and update backing DPR cleanly
 
 #### Scenario: Tier change at an unchanged viewport
-
-- **WHEN** the tier changes and the viewport size has not changed
-- **THEN** the buffer is still resized to the new tier's resolution
-- **AND** the application does not wait for a viewport resize event
+- **GIVEN** the viewport dimensions remain `1280×800`
+- **WHEN** the user switches from `high` to `economy` in Settings
+- **THEN** the canvas backing store and particle cap (`<= 40`) MUST update immediately without requiring a window resize
 
 #### Scenario: Post-processing targets follow the buffer
-
-- **WHEN** a tier change resizes the drawing buffer
-- **THEN** the HDR and auxiliary post targets are resized to match the new resolution
-- **AND** temporal history is invalidated so no stale accumulation survives the change
+- **GIVEN** an active WebGL2 compositor scene with optional 2D fragment accents
+- **WHEN** the drawing buffer resizes on a tier change
+- **THEN** the WebGL viewport and projection uniforms MUST match the new drawing buffer dimensions
 
 ### Requirement: The user-selected quality mode SHALL survive a transition
-
-A quality mode explicitly selected by the user SHALL be restored after a transition completes. A
-transition's temporary quality reduction SHALL NOT overwrite the stored user selection.
+A manually selected quality tier (`economy`, `balanced`, `high`) MUST override `auto` adaptation and persist across destination transitions and browser navigation.
 
 #### Scenario: Manual ultra survives navigation
-
-- **WHEN** the user selects a manual quality mode and then navigates to another destination
-- **THEN** the transition applies its temporary reduced quality while in motion
-- **AND** the user's selected mode is restored on arrival
-- **AND** the quality control displays the mode the user selected
+- **GIVEN** the user manually selects `high` (or `economy`)
+- **WHEN** the user travels from `astral-chart` to `obsidian-rift` to `eventide-maw`
+- **THEN** `QualityController` MUST remain locked to the chosen manual tier across all transitions
 
 #### Scenario: Automatic mode is unaffected
-
-- **WHEN** the quality mode is automatic
-- **THEN** a transition still applies its temporary reduction and returns to automatic afterwards
+- **GIVEN** the user leaves quality on `auto`
+- **WHEN** navigating between scenes
+- **THEN** adaptive hysteresis continues governing tier selection normally
 
 #### Scenario: A new user selection during a transition wins
-
-- **WHEN** the user changes the quality mode while a transition is in motion
-- **THEN** the transition's completion restores the mode the user most recently selected
+- **GIVEN** a transition between scenes is currently in progress
+- **WHEN** the user selects a new manual quality tier in Settings
+- **THEN** the newly selected tier MUST take precedence on arrival
 
 ### Requirement: Render scale SHALL be applied exactly once
 
@@ -108,34 +97,27 @@ in the debug inventory and in the user interface — SHALL describe the resoluti
 - **AND** it does not report a fabricated or nominal value
 
 ### Requirement: The governor's frame-rate signal SHALL measure frame cadence
-
-The signal the adaptive quality authority uses to detect frame-rate pressure SHALL be derived from
-the interval between presented frames, not from the duration of a single render submission. CPU
-submission time MAY be retained as a separate reported metric.
+`QualityController` in `auto` mode MUST adapt using observed rolling frame-time percentiles with `4 s` downgrade hysteresis and `8 s` upgrade cooldown so quality does not oscillate or thrash-reload textures.
 
 #### Scenario: A GPU-bound application triggers a tier drop
-
-- **WHEN** the application presents frames at a rate below the tier's target while CPU submission
-  time remains low
-- **THEN** the authority observes the low presented rate
-- **AND** it acts on it as a frame-rate shortfall
+- **GIVEN** sustained rAF cadence exceeds the tier budget for `4 s`
+- **WHEN** `QualityController` evaluates its rolling window
+- **THEN** it MUST downgrade by one tier
 
 #### Scenario: A CPU-bound application triggers a tier drop
-
-- **WHEN** CPU submission time is the dominant cost
-- **THEN** the authority observes the shortfall through the same frame-interval signal
+- **GIVEN** main-thread CPU frame work slows cadence past budget for `4 s`
+- **WHEN** `QualityController` evaluates its rolling window
+- **THEN** it MUST downgrade by one tier
 
 #### Scenario: Test harness models the production measurement
-
-- **WHEN** the governor is exercised by an automated test
-- **THEN** the test supplies frame-interval timing
-- **AND** the test's measurement boundary matches the boundary used in production
+- **GIVEN** unit tests exercising `QualityController`
+- **WHEN** synthetic frame-interval sequences are fed into the controller
+- **THEN** the tests MUST assert exact `4 s` downgrade and `8 s` upgrade hysteresis behavior
 
 #### Scenario: Idle frames are not misclassified
-
-- **WHEN** the application is idle and no frame is presented
-- **THEN** the absence of frames is not interpreted as a frame-rate shortfall
-- **AND** no tier change is driven by idle
+- **GIVEN** the tab is hidden or reduced-motion idle rendering is paused
+- **WHEN** rendering resumes after a long gap
+- **THEN** the elapsed pause interval MUST NOT be counted as a slow frame or trigger a false downgrade
 
 ### Requirement: Activity state SHALL reflect real activity
 

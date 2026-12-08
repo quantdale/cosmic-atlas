@@ -1,3 +1,15 @@
+## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Change 6 (`reboot-release-qualification-and-delivery`) Locally Qualified & OpenSpec Archived
+
+Status: **LOCALLY QUALIFIED / READY FOR PR & OWNER DEVICE VERIFICATION (Plan Revision `COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`)**
+Branch: `reboot/cosmic-atlas-25d` (baseline `d699e11`, verified annotated archival tag `archive/v1-relativistic-simulator-d699e11`).
+
+- **Change 6 Local Deliverables Complete (5/9 checked; Tasks 2.2–2.4 PR/CI/`@codex review` in flight; Task 1.4 Tier 4 Physical Apple Hardware explicitly `PENDING`):**
+  - Updated `docs/RELEASE_CERTIFICATION.md` (all 8 domains + 4-tier verification taxonomy + actionable owner checklist for physical MacBook Air M5 & iPhone 16 Pro) and `docs/CI_CD.md`.
+  - Archived completed Changes 1–5 via native `openspec archive ... --yes`, synced 6 new 2.5D canonical specs + 11 retained/updated canonical specs (17 total), and retired all 8 obsolete v1 physics/3D canonical specs cleanly (`openspec validate --all --strict` 18/18 PASS, `--archived --strict` 30/30 PASS).
+  - Independent Adversarial Diff Reviewer (`research`) audited full branch vs `d699e11` across all 5 domains (charter alignment, security/privacy, asset/manifest integrity, honest Apple hardware disclosure, Git safety): verdict **`APPROVE WITH MINOR NOTES`** (0 P0, 0 P1).
+- **Next action:** Commit Change 6 local deliverables, verify `origin/main` freshness, push `reboot/cosmic-atlas-25d` + `archive/v1-relativistic-simulator-d699e11`, open PR against `main`, verify hosted CI, run `@codex review` loop, and write `walkthrough.md`.
+
+---
 ## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Change 5 (`reboot-adaptive-perf-and-legacy-cutover`) COMPLETE
 
 Status: **IN PROGRESS (Campaign Active — Plan Revision `COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`, Orchestrator-First Execution Active)**
