@@ -108,7 +108,48 @@ test.describe('Fatal Startup Recovery & Multilayer Scene Crossfade', () => {
     await expect(overlay).toHaveCount(0);
   });
 
-  test('multilayer scene crossfade (normal + screen + additive) matches 0.5*A + 0.5*B without inversion or scratch leaks on WebGL2 and Canvas 2D', async ({
+  function assertProbeMatch(label: 'webgl2' | 'canvas2d', probe: CrossfadeProbeResult): void {
+    expect(probe.backend).toBe(label);
+    expect(probe.idleUploadedTextureCount).toBe(4);
+
+    // Verify right-side-up top vs bottom orientation on idle scenes:
+    // Scene A top = warm red (220, 40, 30), bottom = dark teal (16, 130, 110)
+    // Scene B top = amber (240, 180, 30), bottom = violet (130, 50, 210)
+    expectRgbClose(probe.at0.topLeft, [220, 40, 30], 3, `${label} at0.topLeft`);
+    expectRgbClose(probe.at0.bottomLeft, [16, 130, 110], 3, `${label} at0.bottomLeft`);
+    expectRgbClose(probe.at1.topLeft, [240, 180, 30], 3, `${label} at1.topLeft`);
+    expectRgbClose(probe.at1.bottomLeft, [130, 50, 210], 3, `${label} at1.bottomLeft`);
+
+    // At t = 0.5, ALL 4 regions (opaque normal + screen + additive) must equal
+    // 0.5 * A_comp + 0.5 * B_comp within ±3/255 (zero (1-t)^2 dip, zero B0 bleed, right-side up)
+    for (const region of ['topLeft', 'bottomLeft', 'topRight', 'bottomRight'] as const) {
+      const expectedHalf: [number, number, number] = [
+        Math.round(0.5 * probe.at0[region][0] + 0.5 * probe.at1[region][0]),
+        Math.round(0.5 * probe.at0[region][1] + 0.5 * probe.at1[region][1]),
+        Math.round(0.5 * probe.at0[region][2] + 0.5 * probe.at1[region][2])
+      ];
+      expectRgbClose(probe.atHalf[region], expectedHalf, 3, `${label} atHalf.${region}`);
+    }
+  }
+
+  test('multilayer scene crossfade (normal + screen + additive) matches 0.5*A + 0.5*B on Canvas 2D without scratch leaks', async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/?synthetic=1&backend=canvas2d');
+    await page.waitForFunction(() =>
+      Boolean((window as unknown as { __ATLAS_APP__?: AtlasHandle }).__ATLAS_APP__)
+    );
+
+    const canvas2d = await page.evaluate(async () =>
+      (window as unknown as { __ATLAS_APP__: AtlasHandle }).__ATLAS_APP__.runCrossfadePixelProbe(
+        'canvas2d'
+      )
+    );
+    assertProbeMatch('canvas2d', canvas2d);
+  });
+
+  test('multilayer scene crossfade (normal + screen + additive) matches 0.5*A + 0.5*B and Canvas 2D parity on WebGL2 without inversion or scratch leaks', async ({
     page
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -124,32 +165,8 @@ test.describe('Fatal Startup Recovery & Multilayer Scene Crossfade', () => {
       return { webgl2, canvas2d };
     });
 
-    for (const [label, probe] of [
-      ['webgl2', results.webgl2],
-      ['canvas2d', results.canvas2d]
-    ] as const) {
-      expect(probe.backend).toBe(label);
-      expect(probe.idleUploadedTextureCount).toBe(4);
-
-      // Verify right-side-up top vs bottom orientation on idle scenes:
-      // Scene A top = warm red (220, 40, 30), bottom = dark teal (16, 130, 110)
-      // Scene B top = amber (240, 180, 30), bottom = violet (130, 50, 210)
-      expectRgbClose(probe.at0.topLeft, [220, 40, 30], 3, `${label} at0.topLeft`);
-      expectRgbClose(probe.at0.bottomLeft, [16, 130, 110], 3, `${label} at0.bottomLeft`);
-      expectRgbClose(probe.at1.topLeft, [240, 180, 30], 3, `${label} at1.topLeft`);
-      expectRgbClose(probe.at1.bottomLeft, [130, 50, 210], 3, `${label} at1.bottomLeft`);
-
-      // At t = 0.5, ALL 4 regions (opaque normal + screen + additive) must equal
-      // 0.5 * A_comp + 0.5 * B_comp within ±3/255 (zero (1-t)^2 dip, zero B0 bleed, right-side up)
-      for (const region of ['topLeft', 'bottomLeft', 'topRight', 'bottomRight'] as const) {
-        const expectedHalf: [number, number, number] = [
-          Math.round(0.5 * probe.at0[region][0] + 0.5 * probe.at1[region][0]),
-          Math.round(0.5 * probe.at0[region][1] + 0.5 * probe.at1[region][1]),
-          Math.round(0.5 * probe.at0[region][2] + 0.5 * probe.at1[region][2])
-        ];
-        expectRgbClose(probe.atHalf[region], expectedHalf, 3, `${label} atHalf.${region}`);
-      }
-    }
+    assertProbeMatch('webgl2', results.webgl2);
+    assertProbeMatch('canvas2d', results.canvas2d);
 
     // WebGL2 and Canvas 2D must agree on the mid-transition composite across all 4 regions
     for (const region of ['topLeft', 'bottomLeft', 'topRight', 'bottomRight'] as const) {

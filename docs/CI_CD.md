@@ -50,15 +50,16 @@ The workflow enforces least-privilege `permissions: { contents: read }`, branch 
    - `tests/browser/universe-10-scenes.spec.ts`
    - `tests/browser/startup-and-crossfade.spec.ts`
    - `tests/browser/soak-and-perf.spec.ts`
-4. Assert exact executed test count with zero silent skips via `node scripts/check-smoke-coverage.mjs e2e-results.json 13`.
+4. Assert exact executed test count with zero silent skips via `node scripts/check-smoke-coverage.mjs e2e-results.json 14`.
 5. Upload `test-results/` and `playwright-report/` artifacts on failure.
 
 ### 2.3 `browser-cross-engine` (`ubuntu-latest`, `needs: quality`, matrix: `[firefox, webkit]`, 20 min timeout)
 
 1. Runs lightweight functional browser lanes in parallel for `firefox` and `webkit` (`npx playwright install --with-deps ${{ matrix.browser }}`).
-2. Executes `compositor-25d.spec.ts`, `minimalist-shell-a11y.spec.ts`, `universe-10-scenes.spec.ts`, and `startup-and-crossfade.spec.ts` (`--workers=1`).
-3. Asserts exact executed test count with zero silent skips via `node scripts/check-smoke-coverage.mjs e2e-${{ matrix.browser }}-results.json 10`.
-4. Proves cross-engine functional, accessibility, startup-recovery, and multilayer-crossfade correctness under hosted software rendering; does **NOT** claim desktop GPU frame-pacing or physical Apple Safari hardware verification.
+2. Executes `compositor-25d.spec.ts`, `minimalist-shell-a11y.spec.ts`, `universe-10-scenes.spec.ts`, and `startup-and-crossfade.spec.ts` (`--workers=1`):
+   - `webkit`: runs all `11` functional/a11y/10-scene/startup/crossfade tests (WebGL2 + Canvas 2D parity) with `node scripts/check-smoke-coverage.mjs e2e-webkit-results.json 11`.
+   - `firefox`: GPU-less headless Ubuntu Firefox has no WebGL2 context and automatically exercises the Canvas 2D fallback path; runs the `8` non-WebGL2-only functional/a11y/10-scene/fatal-startup/Canvas-2D-fallback/Canvas-2D-crossfade tests (`--grep-invert "WebGL2|keeps #atlas-alerts visible"`) with `node scripts/check-smoke-coverage.mjs e2e-firefox-results.json 8` (full Firefox WebGL2 + context-loss suite runs locally on desktop Firefox).
+3. Proves cross-engine functional, accessibility, startup-recovery, and multilayer-crossfade correctness under hosted software rendering; does **NOT** claim desktop GPU frame-pacing or physical Apple Safari hardware verification.
 
 ### 2.4 `dependency-review` (`pull_request` only, 15 min timeout)
 
@@ -68,8 +69,8 @@ Runs `actions/dependency-review-action` with `fail-on-scopes: runtime` (verifyin
 
 Qualification results follow the platform-agnostic four-tier taxonomy documented in `docs/RELEASE_CERTIFICATION.md` (Owner Amendment v1.2):
 
-- **Hosted CI (`quality` + `browser-smoke` + `browser-cross-engine`):** Proves Tier 1 deterministic gates and Tier 1/2 headless Chromium (`13/13`), Firefox (`10/10`), and WebKit (`10/10`) functional execution under software WebGL2 & Canvas 2D across all 10 scenes, minimalist shell/accessibility, startup recovery, multilayer crossfade parity, and 25-hop soak. Hosted WebKit runs are Safari-engine proxy functional checks only — **never claimed as desktop GPU benchmarks or complete proof of physical Safari compatibility**.
-- **Local Multi-Engine Execution (`npm run e2e`, `--project=firefox`, `--project=webkit`):** Adds Tier 2/3 real local browser and desktop GPU performance verification across Chromium/Edge GPU (Fast-4G), Chromium SwiftShader (`economy`), Mozilla Firefox (`15/15`), and Playwright WebKit (`15/15`, Safari-engine proxy only).
+- **Hosted CI (`quality` + `browser-smoke` + `browser-cross-engine`):** Proves Tier 1 deterministic gates and Tier 1/2 headless Chromium (`14/14` WebGL2 + Canvas 2D + soak), WebKit (`11/11` WebGL2 + Canvas 2D functional), and Firefox (`8/8` automatic Canvas 2D fallback functional on GPU-less Ubuntu) execution across all 10 scenes, minimalist shell/accessibility, startup recovery, multilayer crossfade parity, and 25-hop soak. Hosted WebKit runs are Safari-engine proxy functional checks only — **never claimed as desktop GPU benchmarks or complete proof of physical Safari compatibility**.
+- **Local Multi-Engine Execution (`npm run e2e`, `--project=firefox`, `--project=webkit`):** Adds Tier 2/3 real local browser and desktop GPU performance verification across Chromium/Edge GPU (Fast-4G), Chromium SwiftShader (`economy`), Mozilla Firefox (`16/16` including WebGL2), and Playwright WebKit (`16/16`, Safari-engine proxy only).
 - **Optional Physical-Device Coverage (Tier 4 — Not Required for Release, Unverified):** Physical consumer devices (such as macOS Safari or iOS Safari hardware) cannot run on hosted Linux runners or local Windows hosts; under Owner Amendment v1.2, physical-device testing is optional, unverified supplementary coverage rather than a release blocker, and is never claimed as executed.
 
 ## 4. Build-Time Test Hook Opt-In & URL Overrides
