@@ -52,7 +52,15 @@ export default defineConfig({
       use: {
         ...devices['Desktop Firefox'],
         viewport: { width: 1280, height: 800 },
-        baseURL: `http://127.0.0.1:${e2ePort}`
+        baseURL: `http://127.0.0.1:${e2ePort}`,
+        // Enable software WebGL2 (Mesa llvmpipe) on GPU-less Linux CI runners
+        // where headless Firefox otherwise disables WebGL2 by default.
+        launchOptions: {
+          firefoxUserPrefs: {
+            'webgl.force-enabled': true,
+            'webgl.disabled': false
+          }
+        }
       }
     },
     {
