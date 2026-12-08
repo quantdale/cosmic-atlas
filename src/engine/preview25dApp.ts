@@ -537,6 +537,7 @@ export async function createCosmicAtlasApp(root: HTMLElement): Promise<{ dispose
         particleCap: quality.snapshot.budget.maxParticles,
         timeSec: now / 1000,
         reducedMotion: quality.snapshot.reducedMotion,
+        ambientDrift: quality.snapshot.ambientDrift,
         ...(transRender ? { transition: transRender } : {})
       });
       needsRender = false;

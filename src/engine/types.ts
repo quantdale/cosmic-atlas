@@ -42,6 +42,7 @@ export interface CompositorRenderState {
   readonly particleCap: number;
   readonly timeSec: number;
   readonly reducedMotion: boolean;
+  readonly ambientDrift?: boolean;
   readonly transition?: {
     readonly outgoingSceneId: string;
     readonly outgoingCamera: Camera25DPose;

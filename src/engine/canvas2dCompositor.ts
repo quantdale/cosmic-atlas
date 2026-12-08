@@ -84,7 +84,7 @@ export class Canvas2DFallbackCompositor implements LayerCompositor {
     camZoom: number,
     alphaMul: number,
     timeSec: number,
-    reducedMotion: boolean
+    disableAmbient: boolean
   ): number {
     const ctx = this.ctx;
     const w = this.canvas.width;
@@ -93,12 +93,12 @@ export class Canvas2DFallbackCompositor implements LayerCompositor {
 
     for (const layer of scene.layers) {
       const idleX =
-        reducedMotion || layer.idleAmplitude <= 0
+        disableAmbient || layer.idleAmplitude <= 0
           ? 0
           : Math.sin((timeSec * Math.PI * 2) / Math.max(4, layer.idlePeriodSec)) *
             layer.idleAmplitude;
       const idleY =
-        reducedMotion || layer.idleAmplitude <= 0
+        disableAmbient || layer.idleAmplitude <= 0
           ? 0
           : Math.cos((timeSec * Math.PI * 2) / Math.max(4, layer.idlePeriodSec * 1.3)) *
             layer.idleAmplitude *
@@ -145,6 +145,7 @@ export class Canvas2DFallbackCompositor implements LayerCompositor {
 
     let draws = 0;
     const primary = this.scenes.get(state.primarySceneId);
+    const disableAmbient = state.reducedMotion || state.ambientDrift === false;
 
     if (state.transition) {
       const t = Math.min(1, Math.max(0, state.transition.progress));
@@ -164,7 +165,7 @@ export class Canvas2DFallbackCompositor implements LayerCompositor {
           Math.max(1.0, state.transition.outgoingCamera.zoom + zoomBoost * t),
           1 - t,
           state.timeSec,
-          state.reducedMotion
+          disableAmbient
         );
       }
       if (primary) {
@@ -181,7 +182,7 @@ export class Canvas2DFallbackCompositor implements LayerCompositor {
           ),
           t,
           state.timeSec,
-          state.reducedMotion
+          disableAmbient
         );
       }
     } else if (primary) {
@@ -192,7 +193,7 @@ export class Canvas2DFallbackCompositor implements LayerCompositor {
         state.primaryCamera.zoom,
         1.0,
         state.timeSec,
-        state.reducedMotion
+        disableAmbient
       );
     }
 
@@ -203,7 +204,7 @@ export class Canvas2DFallbackCompositor implements LayerCompositor {
     if (count > 0) {
       ctx.globalCompositeOperation = 'lighter';
       const scale = Math.max(1, w / 1280);
-      const t = state.reducedMotion ? 0 : state.timeSec;
+      const t = disableAmbient ? 0 : state.timeSec;
       for (let i = 0; i < count; i++) {
         const p = PARTICLES[i]!;
         const drift = t * 0.006 * p.z;

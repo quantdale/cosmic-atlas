@@ -1,3 +1,17 @@
+## 2026-12-08 — Cosmic Atlas 2.5D Reboot — PR #10 Open, Hosted CI Passing & Codex P2 Review Remediated
+
+Status: **READY FOR REVIEW (Locally Qualified Tiers 1–3; Pending Tier 4 Owner-Assisted Physical Apple Hardware Verification)**
+Branch: `reboot/cosmic-atlas-25d` · PR: **#10** (`https://github.com/quantdale/browser-blackhole/pull/10`) · Archival Tag: `archive/v1-relativistic-simulator-d699e11` (pushed at `d699e11`).
+
+- **All 5 Implementation OpenSpec Changes Archived Natively:**
+  - `2026-12-08-reboot-foundation-and-compositor` (`13/13`), `2026-12-08-reboot-art-pipeline-and-vertical-slice` (`8/8`, `ADR-001` Accepted), `2026-12-08-reboot-minimalist-shell-and-accessibility` (`9/9`), `2026-12-08-reboot-handcrafted-universe-expansion` (`6/6`, 32/32 artworks accepted, `13.54 MB / 30 MB`), `2026-12-08-reboot-adaptive-perf-and-legacy-cutover` (`11/11`, `24.60 kB` gzipped single-chunk JS, `"dependencies": {}`, `-99,017` LOC retired).
+  - Active Change 6 (`reboot-release-qualification-and-delivery`): **`8/9 IN PROGRESS`** — Task 1.4 (physical **MacBook Air M5 / macOS Safari** & **iPhone 16 Pro / iOS Safari**) remains explicitly **`PENDING (Owner-Assisted Physical Device Qualification)`**.
+- **Hosted CI & `@codex review` Loop on PR #10:**
+  - Hosted CI on `fb45ede`: `quality (format/lint/typecheck/unit/build/assets)` **PASS (52s)**, `browser-smoke (2.5D Cosmic Atlas Chromium E2E)` **PASS (1m34s, 11/11 tests on Ubuntu)**; `dependency review (production scope)` fails on private repo without GitHub Advanced Security / Dependency Graph enabled (identical to baseline `main`; `npm audit --audit-level=high` inside `quality` passes with 0 High/Critical).
+  - `@codex review` on `fb45ede` reported 3 valid P2 findings: (1) premultiplied alpha-weighted `screen` blend in `src/engine/webgl2Compositor.ts`, (2) disposing late-settling `ImageBitmap`s after sibling load failure in `src/navigation/navigator.ts`, (3) propagating `ambientDrift` into `CompositorRenderState`. All 3 remediated with regression unit tests (`53/53` unit tests, `14/14` Playwright tests, `24.60 kB` gzip JS) and pushed for `@codex review` re-check.
+- **Next action (Owner):** Complete Tier 4 physical MacBook Air M5 & iPhone 16 Pro checklist in `docs/RELEASE_CERTIFICATION.md` §4 (or waive Tier 4 for merge with tracked follow-up) and review/merge PR #10.
+
+---
 ## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Change 6 (`reboot-release-qualification-and-delivery`) Locally Qualified & OpenSpec Archived
 
 Status: **LOCALLY QUALIFIED / READY FOR PR & OWNER DEVICE VERIFICATION (Plan Revision `COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`)**

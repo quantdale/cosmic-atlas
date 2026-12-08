@@ -212,6 +212,21 @@ export class CosmicNavigator {
     );
 
     const loadedBitmaps: DecodedAsset[] = [];
+    let failedOrAborted = false;
+    const safeCloseBitmap = (asset: DecodedAsset): void => {
+      try {
+        asset.bitmap.close();
+      } catch {
+        // already closed
+      }
+    };
+    const disposeLoadedBitmaps = (): void => {
+      for (const d of loadedBitmaps) {
+        safeCloseBitmap(d);
+      }
+      loadedBitmaps.length = 0;
+    };
+
     try {
       const perLayerProgress = new Array<number>(activeLayers.length).fill(0);
       const decodedList = await Promise.all(
@@ -220,24 +235,39 @@ export class CosmicNavigator {
             signal: abort.signal,
             onProgress: (rx, total) => {
               perLayerProgress[idx] = total && total > 0 ? Math.min(1, rx / total) : 0.5;
-              if (this.generation === gen) {
+              if (this.generation === gen && !failedOrAborted) {
                 const avg = perLayerProgress.reduce((a, b) => a + b, 0) / activeLayers.length;
                 this.loadProgress = avg;
                 this.emit();
               }
             }
           });
+          if (failedOrAborted || abort.signal.aborted || this.generation !== gen) {
+            safeCloseBitmap(decoded);
+            return null;
+          }
           loadedBitmaps.push(decoded);
           return { layer, decoded };
         })
       );
 
-      if (this.generation !== gen || abort.signal.aborted) {
-        for (const d of loadedBitmaps) d.bitmap.close();
+      const readyLayers = decodedList.filter(
+        (item): item is { layer: (typeof activeLayers)[number]; decoded: DecodedAsset } =>
+          item !== null
+      );
+
+      if (
+        failedOrAborted ||
+        this.generation !== gen ||
+        abort.signal.aborted ||
+        readyLayers.length !== activeLayers.length
+      ) {
+        failedOrAborted = true;
+        disposeLoadedBitmaps();
         return false;
       }
 
-      const layerInputs: CompositorLayerInput[] = decodedList.map(({ layer, decoded }) => ({
+      const layerInputs: CompositorLayerInput[] = readyLayers.map(({ layer, decoded }) => ({
         id: layer.id,
         assetId: layer.assetId,
         bitmap: decoded.bitmap,
@@ -284,13 +314,9 @@ export class CosmicNavigator {
       this.emit();
       return true;
     } catch (err) {
-      for (const d of loadedBitmaps) {
-        try {
-          d.bitmap.close();
-        } catch {
-          // already closed
-        }
-      }
+      failedOrAborted = true;
+      abort.abort();
+      disposeLoadedBitmaps();
       if (this.generation !== gen || (err instanceof DOMException && err.name === 'AbortError')) {
         return false;
       }

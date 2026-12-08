@@ -192,4 +192,117 @@ describe('BASE_URL routing & CosmicNavigator (Change 1 Task 4.5)', () => {
     expect(nav.snapshot.error?.recoverable).toBe(true);
     nav.dispose();
   });
+
+  it('closes late-settling sibling bitmaps when another layer fails to decode', async () => {
+    const graph: UniverseGraph = {
+      rootId: 'astral-chart',
+      nodes: [
+        {
+          id: 'astral-chart',
+          title: 'The Astral Chart',
+          scale: 'overview',
+          parentId: null,
+          childIds: [],
+          siblingIds: [],
+          accentColor: '#ffc876',
+          shortCaption: 'Two-layer test scene',
+          disclosureKind: 'imagined-cosmic-landmark',
+          realWorldInspiration: 'Star charts',
+          layers: [
+            {
+              id: 'layer-fail',
+              assetId: 'astral-chart-fail',
+              role: 'far-sky',
+              parallaxFactor: 0.1,
+              overscan: 1.2,
+              blendMode: 'normal',
+              shaderAccent: 'none',
+              opacity: 1
+            },
+            {
+              id: 'layer-delayed',
+              assetId: 'astral-chart-delayed',
+              role: 'hero-primary',
+              parallaxFactor: 0.45,
+              overscan: 1.2,
+              blendMode: 'screen',
+              shaderAccent: 'none',
+              opacity: 0.9
+            }
+          ],
+          hotspots: [],
+          particleDensity: 0.5,
+          defaultCamera: { x: 0, y: 0, zoom: 1 },
+          cameraBounds: { maxPanNorm: 0.08, minZoom: 1, maxZoom: 1.4 }
+        }
+      ]
+    };
+
+    const compositor: LayerCompositor = {
+      backend: 'webgl2',
+      resize: vi.fn(),
+      uploadScene: vi.fn((id) => ({ sceneId: id, layerCount: 2, estimatedVramBytes: 2048 })),
+      hasScene: () => false,
+      unloadScene: vi.fn(),
+      render: vi.fn(),
+      status: () => ({
+        backend: 'webgl2',
+        contextLost: false,
+        backingWidth: 1280,
+        backingHeight: 800,
+        uploadedTextureCount: 0,
+        estimatedVramBytes: 0,
+        lastDrawCalls: 0,
+        tier: 'balanced'
+      }),
+      dispose: vi.fn()
+    };
+
+    const delayedBitmapClose = vi.fn();
+    let resolveDelayed!: () => void;
+    const delayedSettled = new Promise<void>((r) => {
+      resolveDelayed = r;
+    });
+
+    const assetManager = {
+      loadAssetBitmap: vi.fn(async (assetId: string, tier) => {
+        if (assetId === 'astral-chart-fail') {
+          throw new Error('layer 1 decode failed');
+        }
+        // Intentionally ignore AbortSignal to simulate late-settling createImageBitmap
+        await new Promise((r) => setTimeout(r, 20));
+        queueMicrotask(() => resolveDelayed());
+        return {
+          assetId,
+          tier,
+          bitmap: { width: 64, height: 64, close: delayedBitmapClose } as unknown as ImageBitmap,
+          width: 64,
+          height: 64,
+          wireBytes: 512,
+          decodedRgbaBytes: 1024,
+          hasAlpha: true
+        } satisfies DecodedAsset;
+      })
+    } as unknown as AssetManager;
+
+    const nav = new CosmicNavigator({
+      graph,
+      assetManager,
+      compositor,
+      camera: new Camera25D(),
+      quality: new QualityController({ initialMode: 'balanced' })
+    });
+
+    const ok = await nav.navigateTo('astral-chart', { historyMode: 'none' });
+    expect(ok).toBe(false);
+    expect(nav.snapshot.phase).toBe('error');
+    expect(nav.snapshot.error?.kind).toBe('asset-load');
+
+    // Wait for the late-settling sibling promise and its continuation to run
+    await delayedSettled;
+    await new Promise((r) => setTimeout(r, 10));
+    expect(delayedBitmapClose).toHaveBeenCalledTimes(1);
+    expect(compositor.uploadScene).not.toHaveBeenCalled();
+    nav.dispose();
+  });
 });

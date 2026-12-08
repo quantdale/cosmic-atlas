@@ -70,7 +70,8 @@ void main() {
     pulse = 0.94 + 0.06 * sin(uTime * 1.2);
   }
   vec4 tex = texture(uTex, uv);
-  outColor = vec4(tex.rgb * pulse, tex.a * uOpacity);
+  float a = tex.a * uOpacity;
+  outColor = vec4((tex.rgb * pulse) * a, a);
 }
 `;
 
@@ -339,11 +340,11 @@ export class WebGL2Compositor implements LayerCompositor {
   private applyBlend(mode: BlendMode): void {
     const gl = this.gl;
     if (mode === 'additive') {
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+      gl.blendFunc(gl.ONE, gl.ONE);
     } else if (mode === 'screen') {
-      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_COLOR, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
     } else {
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     }
   }
 
@@ -354,7 +355,7 @@ export class WebGL2Compositor implements LayerCompositor {
     camZoom: number,
     alphaMul: number,
     timeSec: number,
-    reducedMotion: boolean
+    disableAmbient: boolean
   ): number {
     const gl = this.gl;
     gl.useProgram(this.layerProg);
@@ -364,12 +365,12 @@ export class WebGL2Compositor implements LayerCompositor {
     for (const layer of scene.layers) {
       this.applyBlend(layer.blendMode);
       const idleX =
-        reducedMotion || layer.idleAmplitude <= 0
+        disableAmbient || layer.idleAmplitude <= 0
           ? 0
           : Math.sin((timeSec * Math.PI * 2) / Math.max(4, layer.idlePeriodSec)) *
             layer.idleAmplitude;
       const idleY =
-        reducedMotion || layer.idleAmplitude <= 0
+        disableAmbient || layer.idleAmplitude <= 0
           ? 0
           : Math.cos((timeSec * Math.PI * 2) / Math.max(4, layer.idlePeriodSec * 1.3)) *
             layer.idleAmplitude *
@@ -389,7 +390,7 @@ export class WebGL2Compositor implements LayerCompositor {
 
       gl.uniform4f(this.uTransform, offX, offY, scaleX, scaleY);
       gl.uniform1f(this.uOpacity, layer.opacity * alphaMul);
-      gl.uniform1i(this.uAccent, reducedMotion ? 0 : layer.accentCode);
+      gl.uniform1i(this.uAccent, disableAmbient ? 0 : layer.accentCode);
       gl.uniform1f(this.uTime, timeSec);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, layer.texture);
@@ -409,6 +410,7 @@ export class WebGL2Compositor implements LayerCompositor {
 
     let draws = 0;
     const primary = this.scenes.get(state.primarySceneId);
+    const disableAmbient = state.reducedMotion || state.ambientDrift === false;
 
     if (state.transition) {
       const t = Math.min(1, Math.max(0, state.transition.progress));
@@ -429,7 +431,7 @@ export class WebGL2Compositor implements LayerCompositor {
           outZoom,
           1 - t,
           state.timeSec,
-          state.reducedMotion
+          disableAmbient
         );
       }
       if (primary) {
@@ -444,7 +446,7 @@ export class WebGL2Compositor implements LayerCompositor {
           Math.max(1.0, inZoom),
           t,
           state.timeSec,
-          state.reducedMotion
+          disableAmbient
         );
       }
     } else if (primary) {
@@ -455,7 +457,7 @@ export class WebGL2Compositor implements LayerCompositor {
         state.primaryCamera.zoom,
         1.0,
         state.timeSec,
-        state.reducedMotion
+        disableAmbient
       );
     }
 
@@ -469,7 +471,7 @@ export class WebGL2Compositor implements LayerCompositor {
       gl.bindVertexArray(this.particleVao);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
       gl.uniform2f(this.uParticlePan, state.primaryCamera.x, state.primaryCamera.y);
-      gl.uniform1f(this.uParticleTime, state.reducedMotion ? 0 : state.timeSec);
+      gl.uniform1f(this.uParticleTime, disableAmbient ? 0 : state.timeSec);
       gl.uniform1f(this.uParticleScale, Math.max(1, this.canvas.width / 1280));
       gl.uniform1f(this.uParticleAlpha, 0.72);
       gl.drawArrays(gl.POINTS, 0, particleCount);
