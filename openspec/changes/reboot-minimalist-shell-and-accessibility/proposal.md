@@ -1,7 +1,7 @@
 # Proposal — Minimalist Canvas-First Shell & Full Accessibility
 
-> **implementation status: NOT STARTED**
-> Phase A planning artifact awaiting explicit Owner Approval at Gate A.
+> **implementation status: COMPLETE**
+> Gate A approved (`COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`). All 9 tasks implemented by isolated `cosmic-implementer`, independently audited by fresh `cosmic-verifier` (PASS WITH MINOR FINDINGS, 0 P0/P1), and verified on branch `reboot/cosmic-atlas-25d`.
 
 ## Why
 

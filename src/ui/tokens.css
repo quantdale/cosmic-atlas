@@ -62,6 +62,20 @@
   --panel-bg: var(--surface-0);
   --panel-border: var(--line-strong);
   --text-dim: var(--text-2);
+  /* Cosmic Atlas 2.5D ("Luminous Ink & Celestial Foil") additive tokens */
+  --atlas-void: #05060c;
+  --atlas-glass: rgba(10, 12, 18, 0.74);
+  --atlas-glass-fallback: #0e1018;
+  --atlas-surface: #12151f;
+  --atlas-line: rgba(255, 255, 255, 0.1);
+  --atlas-line-strong: rgba(255, 255, 255, 0.22);
+  --atlas-text: #f3f4f8;
+  --atlas-text-muted: #a8afc0;
+  --atlas-accent: #ffc876;
+  --atlas-accent-ink: #17120c;
+  --atlas-ok: #98d9b0;
+  --atlas-warn: #ffd285;
+  --atlas-err: #ff9d9d;
 }
 * {
   box-sizing: border-box;

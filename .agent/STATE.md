@@ -1,3 +1,19 @@
+## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Change 3 (`reboot-minimalist-shell-and-accessibility`) COMPLETE
+
+Status: **IN PROGRESS (Campaign Active — Plan Revision `COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`, Orchestrator-First Execution Active)**
+Branch: `reboot/cosmic-atlas-25d` (baseline `d699e11`, archival tag `archive/v1-relativistic-simulator-d699e11`).
+
+- **Completed Change 3 (`reboot-minimalist-shell-and-accessibility`, 9/9 tasks):**
+  - Delegated implementation to context-isolated `cosmic-implementer`: `src/ui/{tokens.css,shell.css,shell.ts,wayfinder.ts,settingsSheet.ts,a11yOverlay.ts}`, `src/engine/{inputController.ts,preview25dApp.ts}`, and `tests/browser/minimalist-shell-a11y.spec.ts`.
+  - Full-bleed `100vw × 100dvh` stage, floating top-left `Up` + breadcrumbs, top-right Wayfinder (`<dialog>`, `K`/`/`, single-Escape, empty-search recovery) / Settings (in-place DOM mutation preserving focus + safe `localStorage` try/catch) / Hide-UI (`H` + discoverable `Show UI` pill), bottom-center caption + *About* disclosure (*Imagined Cosmic Landmark* / *Inspired by:*), semantic `<nav>`/`<button>` spatial hotspot overlay (`Camera25D.worldToScreen`, `>= 44 px` targets, `aria-live="polite"`), and top-level `#atlas-alerts` (`role="alert"`) mounted outside hidden HUD.
+  - Complete `[data-reduced-motion="true"]` CSS override + zero idle compositor draws when stationary under `?rm=1`. Zero executable `innerHTML`.
+- **Independent Verification (`cosmic-verifier` — PASS WITH MINOR FINDINGS, 0 P0/P1):**
+  - `npm run check`: PASS (81 files / 849 unit tests, `preview25dApp` `73.40 kB` raw / **`21.96 kB` gzipped**, `check:no-test-hook` PASS on 25 JS assets).
+  - `npm audit --audit-level=high`: PASS (`exit 0`).
+  - `npx playwright test --project=default --workers=3 tests/browser/minimalist-shell-a11y.spec.ts`: **5/5 PASS** (keyboard traversal, Wayfinder, Settings focus preservation, Hide-UI + alert visibility, `?rm=1`, mobile `390×844` zero overflow + `>= 44 px` buttons, in-page WCAG/ARIA DOM audit 0 violations).
+- **Next action:** Execute Change 4 (`reboot-handcrafted-universe-expansion`, `0/6` tasks) — generate and visually inspect the remaining 7 handcrafted scenes (~21 artworks), wire `LAUNCH_UNIVERSE_GRAPH` via `cosmic-implementer`, and verify via fresh `cosmic-verifier`.
+
+---
 ## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Change 2 (`reboot-art-pipeline-and-vertical-slice`) COMPLETE & ADR-001 ACCEPTED
 
 Status: **IN PROGRESS (Campaign Active — Plan Revision `COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`, Orchestrator-First Execution Active)**

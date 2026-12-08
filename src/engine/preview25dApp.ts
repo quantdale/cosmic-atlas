@@ -4,6 +4,7 @@
  * artwork in Playwright before Change 3 shell and Change 5 cutover.
  */
 
+import '../ui/shell.css';
 import { AssetManager, type DecodedAsset } from '../assets/assetManager.js';
 import { computeInternalRenderSize } from '../renderer/renderSize.js';
 import { ResizeController } from '../renderer/ResizeController.js';
@@ -11,9 +12,19 @@ import { getValidatedVerticalSliceGraph } from '../universe/catalog.js';
 import type { QualityMode, QualityTier, UniverseGraph } from '../universe/schema.js';
 import { Camera25D } from './camera25d.js';
 import { createLayerCompositor } from './compositorFactory.js';
+import { createInputController, type InputControllerHandle } from './inputController.js';
 import { QualityController } from './qualityController.js';
 import { CosmicNavigator } from '../navigation/navigator.js';
 import { bindHistoryRouting25D, parseAtlasRoute } from '../navigation/routes.js';
+import { createA11yOverlay, type A11yOverlayHandle } from '../ui/a11yOverlay.js';
+import {
+  createSettingsSheet,
+  loadAtlasPrefs,
+  saveAtlasPrefs,
+  type SettingsSheetHandle
+} from '../ui/settingsSheet.js';
+import { createAtlasShell, type AtlasShellHandle } from '../ui/shell.js';
+import { createWayfinder, type WayfinderHandle } from '../ui/wayfinder.js';
 
 function createSyntheticTestGraph(): UniverseGraph {
   const makeLayers = (prefix: string) => [
@@ -152,28 +163,38 @@ class SyntheticAssetManager extends AssetManager {
   }
 }
 
-function parseQualityParam(search: string): QualityMode {
+function parseQualityParam(search: string): QualityMode | null {
   const raw = new URLSearchParams(search).get('tier')?.trim().toLowerCase();
   if (raw === 'economy' || raw === 'balanced' || raw === 'high' || raw === 'auto') {
     return raw;
   }
-  return 'balanced';
+  return null;
 }
 
 export async function createPreview25DApp(root: HTMLElement): Promise<{ dispose(): void }> {
   root.replaceChildren();
+  root.classList.add('atlas-25d-root');
   root.style.position = 'fixed';
   root.style.inset = '0';
   root.style.background = '#05060c';
   root.style.overflow = 'hidden';
 
+  const stage = document.createElement('main');
+  stage.className = 'atlas-stage';
+  stage.setAttribute('aria-label', 'Cosmic Atlas stage');
+  stage.style.position = 'absolute';
+  stage.style.inset = '0';
+
   const canvas = document.createElement('canvas');
   canvas.id = 'scene';
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', 'Cosmic Atlas interactive 2.5D scene');
   canvas.style.width = '100%';
   canvas.style.height = '100%';
   canvas.style.display = 'block';
   canvas.style.touchAction = 'none';
-  root.append(canvas);
+  stage.append(canvas);
+  root.append(stage);
 
   const params = new URLSearchParams(window.location.search);
   const useSynthetic = params.get('synthetic') === '1';
@@ -200,21 +221,31 @@ export async function createPreview25DApp(root: HTMLElement): Promise<{ dispose(
     import.meta.env.BASE_URL
   );
 
+  const savedPrefs = useSynthetic ? {} : loadAtlasPrefs();
+  const osReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   const prefersReduced =
-    initialRoute.reducedMotionParam ??
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ??
-    false;
-  if (prefersReduced) {
-    root.dataset['reducedMotion'] = 'true';
-  }
+    initialRoute.reducedMotionParam ?? savedPrefs.reducedMotion ?? osReducedMotion;
+  const initialQualityMode =
+    parseQualityParam(window.location.search) ?? savedPrefs.qualityMode ?? 'balanced';
+  const initialAmbientDrift = savedPrefs.ambientDrift ?? true;
+
+  const syncReducedMotionAttr = (enabled: boolean): void => {
+    if (enabled) {
+      root.dataset['reducedMotion'] = 'true';
+    } else {
+      delete root.dataset['reducedMotion'];
+    }
+  };
+  syncReducedMotionAttr(prefersReduced);
 
   const { compositor, backend } = createLayerCompositor(
     canvas,
     initialRoute.backendOverride ?? undefined
   );
   const quality = new QualityController({
-    initialMode: parseQualityParam(window.location.search),
-    reducedMotion: prefersReduced
+    initialMode: initialQualityMode,
+    reducedMotion: prefersReduced,
+    ambientDrift: initialAmbientDrift
   });
   const camera = new Camera25D();
 
@@ -235,6 +266,16 @@ export async function createPreview25DApp(root: HTMLElement): Promise<{ dispose(
     onCommitUrl: (id, mode) => (mode === 'push' ? history.push(id) : history.replace(id))
   });
 
+  let needsRender = true;
+  const requestRender = (): void => {
+    needsRender = true;
+  };
+
+  const getViewport = () => ({
+    width: root.clientWidth || window.innerWidth,
+    height: root.clientHeight || window.innerHeight
+  });
+
   const unsubLost = compositor.onContextLost?.(() => {
     navigator.publishError({
       kind: 'context-lost',
@@ -242,40 +283,15 @@ export async function createPreview25DApp(root: HTMLElement): Promise<{ dispose(
       message: 'Graphics context lost; awaiting restoration.',
       recoverable: true
     });
+    requestRender();
   });
 
   const unsubRestored = compositor.onContextRestored?.(() => {
     navigator.publishError(null);
     void navigator.reloadActiveScene();
+    requestRender();
   });
 
-  const applySize = (): void => {
-    const sized = computeInternalRenderSize(
-      {
-        cssWidth: root.clientWidth || window.innerWidth,
-        cssHeight: root.clientHeight || window.innerHeight,
-        devicePixelRatio: window.devicePixelRatio || 1
-      },
-      { renderScale: 1, maxEffectiveDpr: quality.snapshot.budget.maxDpr }
-    );
-    if (sized) compositor.resize(sized.width, sized.height);
-  };
-
-  const resizer = new ResizeController(root, applySize);
-  resizer.observe();
-  applySize();
-
-  // Basic pointer/wheel/keyboard interaction for Change 2 vertical-slice gate
-  let dragging = false;
-  let lastPx = 0;
-  let lastPy = 0;
-
-  const onPointerDown = (e: PointerEvent): void => {
-    dragging = true;
-    lastPx = e.clientX;
-    lastPy = e.clientY;
-    canvas.setPointerCapture?.(e.pointerId);
-  };
   const goUp = async (): Promise<void> => {
     const cur = navigator.getNode(navigator.snapshot.activeNodeId);
     if (cur.parentId) {
@@ -283,40 +299,177 @@ export async function createPreview25DApp(root: HTMLElement): Promise<{ dispose(
     }
   };
 
-  const onPointerMove = (e: PointerEvent): void => {
-    if (!dragging) return;
-    const dx = (e.clientX - lastPx) / Math.max(1, root.clientWidth || window.innerWidth);
-    const dy = (e.clientY - lastPy) / Math.max(1, root.clientHeight || window.innerHeight);
-    lastPx = e.clientX;
-    lastPy = e.clientY;
-    camera.panByNormalized(-dx * 0.65, -dy * 0.65);
-  };
-  const onPointerUp = (): void => {
-    dragging = false;
-  };
-  const onWheel = (e: WheelEvent): void => {
-    e.preventDefault();
-    camera.zoomByFactor(e.deltaY < 0 ? 1.08 : 0.92);
-  };
-  const onKeyDown = (e: KeyboardEvent): void => {
-    const step = 0.03;
-    if (e.key === 'ArrowLeft' || e.key === 'a') camera.panByNormalized(-step, 0);
-    else if (e.key === 'ArrowRight' || e.key === 'd') camera.panByNormalized(step, 0);
-    else if (e.key === 'ArrowUp' || e.key === 'w') camera.panByNormalized(0, -step);
-    else if (e.key === 'ArrowDown' || e.key === 's') camera.panByNormalized(0, step);
-    else if (e.key === '+' || e.key === '=') camera.zoomByFactor(1.1);
-    else if (e.key === '-') camera.zoomByFactor(0.9);
-    else if (e.key === '0') {
-      const cur = navigator.getNode(navigator.snapshot.activeNodeId);
-      camera.reset(cur.defaultCamera);
-    } else if (e.key === 'Escape') void goUp();
+  let shell: AtlasShellHandle | null = null;
+  let wayfinder: WayfinderHandle | null = null;
+  let settingsSheet: SettingsSheetHandle | null = null;
+  let a11yOverlay: A11yOverlayHandle | null = null;
+  let inputController: InputControllerHandle | null = null;
+  let lastOverlayNodeId: string | null = null;
+
+  const persistCurrentPrefs = (): void => {
+    const snap = quality.snapshot;
+    saveAtlasPrefs({
+      qualityMode: snap.mode,
+      reducedMotion: snap.reducedMotion,
+      ambientDrift: snap.ambientDrift
+    });
   };
 
-  canvas.addEventListener('pointerdown', onPointerDown);
-  window.addEventListener('pointermove', onPointerMove);
-  window.addEventListener('pointerup', onPointerUp);
-  canvas.addEventListener('wheel', onWheel, { passive: false });
-  window.addEventListener('keydown', onKeyDown);
+  if (!useSynthetic) {
+    a11yOverlay = createA11yOverlay({
+      onNavigate: (targetNodeId) => {
+        void navigator.navigateTo(targetNodeId);
+      },
+      onSelectHotspot: (hotspotId) => {
+        navigator.selectHotspot(hotspotId);
+      }
+    });
+
+    wayfinder = createWayfinder({
+      getNodes: () => graph.nodes,
+      getActiveNodeId: () => navigator.snapshot.activeNodeId,
+      onSelect: (nodeId) => {
+        void navigator.navigateTo(nodeId);
+      }
+    });
+
+    settingsSheet = createSettingsSheet({
+      initialSnapshot: quality.snapshot,
+      onQualityModeChange: (mode) => {
+        quality.setMode(mode);
+        persistCurrentPrefs();
+      },
+      onReducedMotionChange: (enabled) => {
+        quality.setReducedMotion(enabled);
+        persistCurrentPrefs();
+      },
+      onAmbientDriftChange: (enabled) => {
+        quality.setAmbientDrift(enabled);
+        persistCurrentPrefs();
+      },
+      onOpenChange: (open) => {
+        shell?.setSettingsExpanded(open);
+      }
+    });
+
+    shell = createAtlasShell({
+      appRoot: root,
+      onNavigate: (nodeId) => {
+        void navigator.navigateTo(nodeId);
+      },
+      onGoUp: () => {
+        void goUp();
+      },
+      onOpenWayfinder: (trigger) => {
+        settingsSheet?.close(false);
+        wayfinder?.open(trigger);
+      },
+      onToggleSettings: (trigger) => {
+        settingsSheet?.toggle(trigger);
+      },
+      onRetry: () => {
+        const err = navigator.snapshot.error;
+        if (err && !err.recoverable) {
+          window.location.reload();
+          return;
+        }
+        const targetId = err?.targetNodeId ?? navigator.snapshot.activeNodeId;
+        void navigator.navigateTo(targetId, { historyMode: 'none', forceReload: true });
+      },
+      onReturnToChart: () => {
+        navigator.publishError(null);
+        void navigator.navigateTo(graph.rootId, { historyMode: 'push' });
+      },
+      onUiHiddenChange: (hidden) => {
+        if (hidden) {
+          settingsSheet?.close(false);
+        }
+        a11yOverlay?.setHidden(hidden);
+      }
+    });
+
+    stage.append(a11yOverlay.root, shell.hudRoot, settingsSheet.root, wayfinder.root);
+
+    // Mount top-level #atlas-alerts as a direct sibling OUTSIDE `.atlas-hud`
+    const alertsAside = document.createElement('aside');
+    alertsAside.className = 'atlas-alerts-region';
+    alertsAside.setAttribute('aria-label', 'System alerts');
+    alertsAside.append(shell.alertsRoot);
+    root.append(alertsAside);
+
+    inputController = createInputController({
+      canvas,
+      getViewport,
+      camera,
+      onResetCamera: () => {
+        const cur = navigator.getNode(navigator.snapshot.activeNodeId);
+        camera.reset(cur.defaultCamera);
+      },
+      onOpenWayfinder: () => {
+        if (shell?.isUiHidden()) shell.setUiHidden(false);
+        settingsSheet?.close(false);
+        wayfinder?.open(shell?.wayfinderButton ?? null);
+      },
+      onToggleHideUi: () => {
+        if (!shell) return;
+        shell.setUiHidden(!shell.isUiHidden());
+      },
+      onEscape: () => {
+        if (settingsSheet?.isOpen()) {
+          settingsSheet.close(true);
+        } else if (shell?.isUiHidden()) {
+          shell.setUiHidden(false);
+        } else {
+          void goUp();
+        }
+      },
+      isDialogOpen: () => wayfinder?.isOpen() ?? false,
+      onInteraction: requestRender
+    });
+  }
+
+  const applySize = (): void => {
+    const vp = getViewport();
+    const sized = computeInternalRenderSize(
+      {
+        cssWidth: vp.width,
+        cssHeight: vp.height,
+        devicePixelRatio: window.devicePixelRatio || 1
+      },
+      { renderScale: 1, maxEffectiveDpr: quality.snapshot.budget.maxDpr }
+    );
+    if (sized) compositor.resize(sized.width, sized.height);
+    a11yOverlay?.updatePositions(camera, vp);
+    requestRender();
+  };
+
+  const resizer = new ResizeController(root, applySize);
+  resizer.observe();
+  applySize();
+
+  let lastTier = quality.snapshot.activeTier;
+  const unsubQuality = quality.subscribe((snap) => {
+    syncReducedMotionAttr(snap.reducedMotion);
+    settingsSheet?.sync(snap);
+    requestRender();
+    if (snap.activeTier !== lastTier) {
+      lastTier = snap.activeTier;
+      applySize();
+      void navigator.reloadActiveScene();
+    }
+  });
+
+  const unsubNav = navigator.subscribe((snap) => {
+    const activeNode = navigator.getNode(snap.activeNodeId);
+    shell?.sync(snap, activeNode, navigator.breadcrumbs(activeNode.id));
+    if (a11yOverlay && lastOverlayNodeId !== activeNode.id) {
+      lastOverlayNodeId = activeNode.id;
+      a11yOverlay.setNode(activeNode);
+      a11yOverlay.updatePositions(camera, getViewport());
+      a11yOverlay.announceArrival(activeNode);
+    }
+    requestRender();
+  });
 
   // Telemetry ring buffers (last 600 frames) & long-task observer
   const rafSamplesMs: number[] = [];
@@ -352,54 +505,71 @@ export async function createPreview25DApp(root: HTMLElement): Promise<{ dispose(
     }
     quality.setHidden(false);
 
-    const cpuStart = performance.now();
-    camera.step(dtMs / 1000, quality.snapshot.reducedMotion);
+    const cameraMoved = camera.step(dtMs / 1000, quality.snapshot.reducedMotion);
+    const isTransitioning = navigator.transitions.isTransitioning;
+    const continuous = quality.shouldTickContinuously(camera.isSettled, isTransitioning);
+    const shouldRender = needsRender || cameraMoved || isTransitioning || continuous;
 
-    const activeTransition = navigator.transitions.current;
-    let transRender: Parameters<typeof compositor.render>[0]['transition'];
-    if (activeTransition) {
-      const stepRes = navigator.transitions.step(dtMs);
-      transRender = {
-        outgoingSceneId: activeTransition.outgoingSceneId,
-        outgoingCamera: activeTransition.outgoingCamera,
-        progress: stepRes.progress,
-        direction: activeTransition.direction,
-        anchor: activeTransition.anchor
-      };
-      if (stepRes.completed) {
-        navigator.finishTransition(stepRes.outgoingSceneId);
+    if (shouldRender) {
+      const cpuStart = performance.now();
+
+      const activeTransition = navigator.transitions.current;
+      let transRender: Parameters<typeof compositor.render>[0]['transition'];
+      if (activeTransition) {
+        const stepRes = navigator.transitions.step(dtMs);
+        transRender = {
+          outgoingSceneId: activeTransition.outgoingSceneId,
+          outgoingCamera: activeTransition.outgoingCamera,
+          progress: stepRes.progress,
+          direction: activeTransition.direction,
+          anchor: activeTransition.anchor
+        };
+        if (stepRes.completed) {
+          navigator.finishTransition(stepRes.outgoingSceneId);
+        }
       }
+
+      const node = navigator.getNode(navigator.snapshot.activeNodeId);
+      compositor.render({
+        primarySceneId: node.id,
+        primaryCamera: camera.pose,
+        particleDensity: node.particleDensity,
+        particleCap: quality.snapshot.budget.maxParticles,
+        timeSec: now / 1000,
+        reducedMotion: quality.snapshot.reducedMotion,
+        ...(transRender ? { transition: transRender } : {})
+      });
+      needsRender = false;
+
+      if (a11yOverlay) {
+        a11yOverlay.updatePositions(camera, getViewport());
+      }
+
+      const cpuMs = performance.now() - cpuStart;
+
+      if (frameCount > 0) {
+        rafSamplesMs.push(rawDt);
+        cpuSamplesMs.push(cpuMs);
+        if (rafSamplesMs.length > 600) rafSamplesMs.shift();
+        if (cpuSamplesMs.length > 600) cpuSamplesMs.shift();
+        quality.recordFrameInterval(rawDt);
+      }
+
+      frameCount += 1;
     }
 
-    const node = navigator.getNode(navigator.snapshot.activeNodeId);
-    compositor.render({
-      primarySceneId: node.id,
-      primaryCamera: camera.pose,
-      particleDensity: node.particleDensity,
-      particleCap: quality.snapshot.budget.maxParticles,
-      timeSec: now / 1000,
-      reducedMotion: quality.snapshot.reducedMotion,
-      ...(transRender ? { transition: transRender } : {})
-    });
-    const cpuMs = performance.now() - cpuStart;
-
-    if (frameCount > 0) {
-      rafSamplesMs.push(rawDt);
-      cpuSamplesMs.push(cpuMs);
-      if (rafSamplesMs.length > 600) rafSamplesMs.shift();
-      if (cpuSamplesMs.length > 600) cpuSamplesMs.shift();
-      const tierChanged = quality.recordFrameInterval(rawDt);
-      if (tierChanged) {
-        applySize();
-        void navigator.reloadActiveScene();
-      }
-    }
-
-    frameCount += 1;
     rafId = requestAnimationFrame(tick);
   };
 
   await navigator.navigateTo(initialRoute.nodeId, { historyMode: 'replace' });
+  const initialNode = navigator.getNode(navigator.snapshot.activeNodeId);
+  shell?.sync(navigator.snapshot, initialNode, navigator.breadcrumbs(initialNode.id));
+  if (a11yOverlay && lastOverlayNodeId !== initialNode.id) {
+    lastOverlayNodeId = initialNode.id;
+    a11yOverlay.setNode(initialNode);
+    a11yOverlay.updatePositions(camera, getViewport());
+  }
+  requestRender();
   rafId = requestAnimationFrame(tick);
 
   if (import.meta.env.DEV || __ATLAS_TEST_HOOKS_OPT_IN__) {
@@ -416,6 +586,7 @@ export async function createPreview25DApp(root: HTMLElement): Promise<{ dispose(
         setCamera: (x: number, y: number, zoom: number, immediate = true) => {
           const cur = navigator.getNode(navigator.snapshot.activeNodeId);
           camera.configure({ x, y, zoom }, cur.cameraBounds, cur.layers, immediate);
+          requestRender();
         },
         getCamera: () => ({ ...camera.pose }),
         resetPerfCounters: () => {
@@ -448,11 +619,13 @@ export async function createPreview25DApp(root: HTMLElement): Promise<{ dispose(
       disposed = true;
       cancelAnimationFrame(rafId);
       longTaskObserver?.disconnect();
-      canvas.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
-      canvas.removeEventListener('wheel', onWheel);
-      window.removeEventListener('keydown', onKeyDown);
+      inputController?.dispose();
+      shell?.dispose();
+      wayfinder?.dispose();
+      settingsSheet?.dispose();
+      a11yOverlay?.dispose();
+      unsubQuality();
+      unsubNav();
       resizer.disconnect();
       unsubLost?.();
       unsubRestored?.();
