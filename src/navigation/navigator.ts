@@ -183,8 +183,13 @@ export class CosmicNavigator {
     // Cancel any in-flight load or transition cleanly
     this.activeAbort?.abort();
     const abortedOutgoing = this.transitions.cancel();
-    if (abortedOutgoing && abortedOutgoing !== this.activeNodeId && abortedOutgoing !== target.id) {
-      this.compositor.unloadScene(abortedOutgoing);
+    let retainedOutgoingId: string | null = null;
+    if (abortedOutgoing && abortedOutgoing !== this.activeNodeId) {
+      if (abortedOutgoing !== target.id) {
+        this.compositor.unloadScene(abortedOutgoing);
+      } else {
+        retainedOutgoingId = abortedOutgoing;
+      }
     }
     this.clearSlowTimer();
 
@@ -226,6 +231,12 @@ export class CosmicNavigator {
       }
       loadedBitmaps.length = 0;
     };
+    const unloadRetainedOutgoing = (): void => {
+      if (retainedOutgoingId && retainedOutgoingId !== this.activeNodeId) {
+        this.compositor.unloadScene(retainedOutgoingId);
+      }
+      retainedOutgoingId = null;
+    };
 
     try {
       const perLayerProgress = new Array<number>(activeLayers.length).fill(0);
@@ -264,6 +275,7 @@ export class CosmicNavigator {
       ) {
         failedOrAborted = true;
         disposeLoadedBitmaps();
+        unloadRetainedOutgoing();
         return false;
       }
 
@@ -284,6 +296,7 @@ export class CosmicNavigator {
       }));
 
       this.compositor.uploadScene(target.id, layerInputs);
+      retainedOutgoingId = null;
       this.clearSlowTimer();
 
       const outgoingId = this.activeNodeId;
@@ -317,6 +330,7 @@ export class CosmicNavigator {
       failedOrAborted = true;
       abort.abort();
       disposeLoadedBitmaps();
+      unloadRetainedOutgoing();
       if (this.generation !== gen || (err instanceof DOMException && err.name === 'AbortError')) {
         return false;
       }

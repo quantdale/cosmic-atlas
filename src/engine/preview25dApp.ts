@@ -436,7 +436,12 @@ export async function createCosmicAtlasApp(root: HTMLElement): Promise<{ dispose
         cssHeight: vp.height,
         devicePixelRatio: window.devicePixelRatio || 1
       },
-      { renderScale: 1, maxEffectiveDpr: quality.snapshot.budget.maxDpr }
+      {
+        renderScale: 1,
+        maxEffectiveDpr: quality.snapshot.budget.maxDpr,
+        maxWidth: quality.snapshot.budget.maxBackingWidth,
+        maxHeight: quality.snapshot.budget.maxBackingHeight
+      }
     );
     if (sized) compositor.resize(sized.width, sized.height);
     a11yOverlay?.updatePositions(camera, vp);

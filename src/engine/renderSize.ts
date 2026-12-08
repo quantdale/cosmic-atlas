@@ -17,6 +17,8 @@ export interface ViewportSize {
 export interface RenderSizePolicy {
   renderScale: number;
   maxEffectiveDpr: number;
+  readonly maxWidth?: number;
+  readonly maxHeight?: number;
 }
 
 export interface InternalRenderSize {
@@ -51,11 +53,31 @@ export function computeInternalRenderSize(
   const cappedDpr = clamp(nativeDpr, 0.5, policy.maxEffectiveDpr);
   const scale = clamp(policy.renderScale, 0.25, 2);
   const effectiveDpr = cappedDpr * scale;
+  let width = Math.max(1, Math.round(cssWidth * effectiveDpr));
+  let height = Math.max(1, Math.round(cssHeight * effectiveDpr));
+
+  const maxW =
+    policy.maxWidth !== undefined && Number.isFinite(policy.maxWidth) && policy.maxWidth > 0
+      ? policy.maxWidth
+      : undefined;
+  const maxH =
+    policy.maxHeight !== undefined && Number.isFinite(policy.maxHeight) && policy.maxHeight > 0
+      ? policy.maxHeight
+      : undefined;
+
+  if (maxW !== undefined || maxH !== undefined) {
+    const scaleCap = Math.min(1, maxW ? maxW / width : 1, maxH ? maxH / height : 1);
+    if (scaleCap < 1) {
+      width = Math.max(1, Math.round(width * scaleCap));
+      height = Math.max(1, Math.round(height * scaleCap));
+    }
+  }
+
   return {
     cssWidth,
     cssHeight,
     effectiveDpr,
-    width: Math.max(1, Math.round(cssWidth * effectiveDpr)),
-    height: Math.max(1, Math.round(cssHeight * effectiveDpr))
+    width,
+    height
   };
 }

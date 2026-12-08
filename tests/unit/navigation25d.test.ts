@@ -305,4 +305,96 @@ describe('BASE_URL routing & CosmicNavigator (Change 1 Task 4.5)', () => {
     expect(compositor.uploadScene).not.toHaveBeenCalled();
     nav.dispose();
   });
+
+  it('unloads retained outgoing scene when return navigation fails or is superseded', async () => {
+    const uploaded = new Set<string>();
+    const unloaded: string[] = [];
+    const compositor: LayerCompositor = {
+      backend: 'webgl2',
+      resize: vi.fn(),
+      uploadScene: vi.fn((id) => {
+        uploaded.add(id);
+        return { sceneId: id, layerCount: 1, estimatedVramBytes: 1024 };
+      }),
+      hasScene: (id) => uploaded.has(id),
+      unloadScene: vi.fn((id) => {
+        uploaded.delete(id);
+        unloaded.push(id);
+      }),
+      render: vi.fn(),
+      status: () => ({
+        backend: 'webgl2',
+        contextLost: false,
+        backingWidth: 1280,
+        backingHeight: 800,
+        uploadedTextureCount: uploaded.size,
+        estimatedVramBytes: uploaded.size * 1024,
+        lastDrawCalls: 1,
+        tier: 'balanced'
+      }),
+      dispose: vi.fn()
+    };
+
+    let failAstralChart = false;
+    const assetManager = {
+      loadAssetBitmap: vi.fn(async (assetId: string, tier, opts) => {
+        await new Promise((r) => setTimeout(r, 10));
+        if (opts?.signal?.aborted) throw new DOMException('aborted', 'AbortError');
+        if (failAstralChart && assetId === 'astral-chart-bg') {
+          throw new Error('return load failed');
+        }
+        return {
+          assetId,
+          tier,
+          bitmap: { width: 64, height: 64, close: vi.fn() } as unknown as ImageBitmap,
+          width: 64,
+          height: 64,
+          wireBytes: 512,
+          decodedRgbaBytes: 1024,
+          hasAlpha: false
+        } satisfies DecodedAsset;
+      })
+    } as unknown as AssetManager;
+
+    const nav = new CosmicNavigator({
+      graph: makeGraph(),
+      assetManager,
+      compositor,
+      camera: new Camera25D(),
+      quality: new QualityController({ initialMode: 'balanced' })
+    });
+
+    // Load A, then transition A -> B (leave transition active)
+    expect(await nav.navigateTo('astral-chart', { historyMode: 'replace' })).toBe(true);
+    expect(await nav.navigateTo('obsidian-rift')).toBe(true);
+    expect(nav.snapshot.phase).toBe('transitioning');
+    expect(Array.from(uploaded).sort()).toEqual(['astral-chart', 'obsidian-rift']);
+
+    // While A -> B is transitioning, navigate back to A and fail loading A
+    failAstralChart = true;
+    expect(await nav.navigateTo('astral-chart')).toBe(false);
+    expect(nav.snapshot.phase).toBe('error');
+    expect(unloaded).toContain('astral-chart');
+    expect(Array.from(uploaded)).toEqual(['obsidian-rift']);
+
+    // Navigate to C and finish B -> C transition; only C remains uploaded at rest
+    failAstralChart = false;
+    expect(await nav.navigateTo('eventide-maw')).toBe(true);
+    nav.finishTransition('obsidian-rift');
+    expect(Array.from(uploaded)).toEqual(['eventide-maw']);
+
+    // Also verify superseded return navigation unloads retained outgoing scene
+    expect(await nav.navigateTo('obsidian-rift')).toBe(true);
+    expect(nav.snapshot.phase).toBe('transitioning');
+    expect(Array.from(uploaded).sort()).toEqual(['eventide-maw', 'obsidian-rift']);
+
+    const returnP = nav.navigateTo('eventide-maw');
+    const supersedeP = nav.navigateTo('astral-chart');
+    const [returnOk, supersedeOk] = await Promise.all([returnP, supersedeP]);
+    expect(returnOk).toBe(false);
+    expect(supersedeOk).toBe(true);
+    nav.finishTransition('obsidian-rift');
+    expect(Array.from(uploaded)).toEqual(['astral-chart']);
+    nav.dispose();
+  });
 });
