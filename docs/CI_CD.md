@@ -54,15 +54,15 @@ The workflow enforces least-privilege `permissions: { contents: read }`, branch 
 
 ### 2.3 `dependency-review` (`pull_request` only, 15 min timeout)
 
-Runs `actions/dependency-review-action` scoped to `runtime` dependencies (verifying Cosmic Atlas remains zero-runtime-dependency).
+Runs `actions/dependency-review-action` with `fail-on-scopes: runtime` (verifying Cosmic Atlas remains zero-runtime-dependency). Note: `actions/dependency-review-action` requires **GitHub Dependency Graph** to be enabled in GitHub repository settings; when that repo setting is disabled, the job reports an API/configuration error even though `package.json` ships `"dependencies": {}` and `npm audit --audit-level=high` inside `quality` passes with 0 High/Critical findings. The job is kept intact (never bypassed or removed).
 
-## 3. Multi-Engine Local Suite vs. Hosted CI vs. Physical Devices
+## 3. Platform-Agnostic Browser Qualification Tiers vs. Hosted CI vs. Optional Physical Devices
 
-Qualification results follow the four-tier taxonomy documented in `docs/RELEASE_CERTIFICATION.md`:
+Qualification results follow the platform-agnostic four-tier taxonomy documented in `docs/RELEASE_CERTIFICATION.md` (Owner Amendment v1.2):
 
-- **Hosted CI (`quality` + `browser-smoke`):** Proves Tier 1 deterministic gates and Tier 1/2 headless Chromium software WebGL2 & Canvas 2D execution across all 10 scenes, minimalist shell/accessibility, and 25-hop soak.
-- **Local Multi-Engine Execution (`npm run e2e`):** Adds Tier 2/3 real local browser verification on Windows 11 (`Edge` GPU Fast-4G, `Chromium` SwiftShader Economy, `Firefox`, and `Playwright WebKit` Safari-engine proxy), including `vertical-slice-gate.spec.ts` and `vertical-slice-matrix.spec.ts`.
-- **Physical Apple Hardware (Tier 4):** Physical **MacBook Air M5 (macOS Safari)** and **iPhone 16 Pro (iOS Safari)** cannot run on hosted Linux runners or local Windows hosts and are tracked explicitly as `PENDING (Owner-Assisted Physical Device Qualification)` in `docs/RELEASE_CERTIFICATION.md`.
+- **Hosted CI (`quality` + `browser-smoke`):** Proves Tier 1 deterministic gates and Tier 1/2 headless Chromium software WebGL2 & Canvas 2D execution across all 10 scenes, minimalist shell/accessibility, and 25-hop soak (`11/11`).
+- **Local Multi-Engine Execution (`npm run e2e`, `--project=firefox`, `--project=webkit`):** Adds Tier 2/3 real local browser and engine verification across Chromium/Edge GPU (Fast-4G), Chromium SwiftShader (`economy`), Mozilla Firefox, and Playwright WebKit (Safari-engine proxy only — **never claimed as complete proof of physical Safari compatibility**).
+- **Optional Physical-Device Coverage (Tier 4 — Not Required for Release, Unverified):** Physical consumer devices (such as macOS Safari or iOS Safari hardware) cannot run on hosted Linux runners or local Windows hosts; under Owner Amendment v1.2, physical-device testing is optional, unverified supplementary coverage rather than a release blocker, and is never claimed as executed.
 
 ## 4. Build-Time Test Hook Opt-In & URL Overrides
 

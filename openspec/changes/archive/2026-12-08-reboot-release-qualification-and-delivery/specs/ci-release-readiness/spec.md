@@ -1,17 +1,17 @@
 ## MODIFIED Requirements
 
 ### Requirement: Hosted CI executes the coverage it claims
-Hosted GitHub Actions CI MUST execute deterministic quality gates (`openspec validate --all --strict`, `openspec validate --archived --strict`, `npm audit --audit-level=high`, format, lint, typecheck, unit tests, command-surface, status-honesty, production build, `check:no-test-hook`) and 2.5D product-entry browser smoke checks, and qualification docs MUST strictly separate automated browser testing, browser-engine emulation, actual local browser execution, and physical-device verification without ever labeling unperformed physical Apple device checks as verified.
+Hosted GitHub Actions CI MUST execute deterministic quality gates (`openspec validate --all --strict`, `openspec validate --archived --strict`, `npm audit --audit-level=high`, format, lint, typecheck, unit tests, command-surface, status-honesty, production build, `check:no-test-hook`) and 2.5D product-entry browser smoke checks. Release qualification is platform-agnostic and browser-capability-based (not gated on mandatory physical hardware models), and qualification docs MUST strictly distinguish automated browser tests, browser-engine runs (never claiming Playwright WebKit proves complete physical Safari compatibility), viewport/touch emulation, actual local browser execution, and optional unverified physical-device testing without ever claiming unperformed physical-device checks were executed.
 
 #### Scenario: Firefox compatibility is claimed
-- **GIVEN** release documentation cites Firefox, WebKit, or Apple Safari compatibility
-- **WHEN** checked against CI vs. local vs. physical-device qualification evidence
-- **THEN** documentation MUST distinguish hosted Chromium CI (Tier 1/2), local Playwright Firefox/WebKit runs (Tier 2/3), and physical MacBook Air M5 / iPhone 16 Pro checks (Tier 4, kept `PENDING (Owner-Assisted Physical Device Qualification)` until actual evidence is received)
+- **GIVEN** release documentation cites Chromium/Edge, Firefox, Playwright WebKit, or Safari compatibility
+- **WHEN** checked against CI vs. local vs. optional physical-device qualification evidence
+- **THEN** documentation MUST distinguish hosted Chromium CI (Tier 1/2), local Playwright Firefox/WebKit runs (Tier 2/3, explicitly noting Playwright WebKit does NOT prove complete physical Safari compatibility), viewport/touch emulation (Tier 2), and optional unverified physical-device testing (never claimed as executed)
 
 #### Scenario: A hosted job cannot validate a GPU-only gate
-- **GIVEN** hosted GitHub Actions runners lack dedicated GPUs and physical Apple devices
-- **WHEN** `docs/CI_CD.md` and `docs/RELEASE_CERTIFICATION.md` report CI status
-- **THEN** they MUST honestly state what hosted CI proves and reflect outstanding physical-device checks in the qualification status (`LOCALLY QUALIFIED / READY FOR OWNER DEVICE VERIFICATION` vs. `FULLY QUALIFIED`)
+- **GIVEN** hosted GitHub Actions runners lack dedicated GPUs and physical consumer devices
+- **WHEN** `docs/CI_CD.md` and `docs/RELEASE_CERTIFICATION.md` report CI and qualification status
+- **THEN** they MUST honestly state what hosted CI proves, distinguish browser-capability qualification (`QUALIFIED (Platform-Agnostic Browser Capability Basis)`) from unperformed physical-device testing, and disclose physical-device testing as optional, unverified supplementary coverage
 
 ### Requirement: The hosted browser gate is stable under software rendering
 The hosted Playwright smoke suite MUST boot Cosmic Atlas cleanly under headless Chromium software WebGL2 or Canvas 2D fallback within bounded timeouts without relying on hardware WebGPU.

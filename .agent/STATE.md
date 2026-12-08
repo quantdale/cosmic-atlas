@@ -1,3 +1,26 @@
+## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Owner Amendment v1.2 Reconciled, All 6 OpenSpec Changes Archived & Pre-Merge Qualified
+
+Status: **`QUALIFIED (Platform-Agnostic Browser Capability Basis)` — Ready for Final Audit & PR #10 Merge**
+Branch: `reboot/cosmic-atlas-25d` · PR: **#10** (`https://github.com/quantdale/browser-blackhole/pull/10`) · Archival Tag: `archive/v1-relativistic-simulator-d699e11` (pushed at `d699e11`).
+
+- **Owner Policy Amendment v1.2 (Platform-Agnostic Browser Qualification):**
+  - Mandatory physical Apple hardware gating (MacBook Air M5 / iPhone 16 Pro / Tier 4 owner-assisted blocker) was superseded by the owner in favor of comprehensive platform-agnostic browser-capability qualification (`docs/COSMIC_ATLAS_REBOOT_MASTER_PLAN.md` §1B, `docs/RELEASE_CERTIFICATION.md`, `docs/CI_CD.md`, `docs/adr/ADR-001-25d-rendering-foundation.md`).
+  - Zero physical-device tests were executed; physical-device testing is explicitly documented as **optional, unverified supplementary coverage**, and Playwright WebKit is never claimed as complete proof of physical Safari compatibility.
+- **All 6 Reboot OpenSpec Changes Archived Natively (31 Archived / 0 Active):**
+  - `2026-12-08-reboot-foundation-and-compositor` (`13/13`), `2026-12-08-reboot-art-pipeline-and-vertical-slice` (`8/8`, `ADR-001` Accepted, `917 LOC` compositor stack `<= 1,500 LOC`), `2026-12-08-reboot-minimalist-shell-and-accessibility` (`9/9`), `2026-12-08-reboot-handcrafted-universe-expansion` (`6/6`, 32/32 artworks accepted, `13.54 MB / 30 MB`), `2026-12-08-reboot-adaptive-perf-and-legacy-cutover` (`11/11`, `"dependencies": {}`, `-99,017` LOC retired), and **`2026-12-08-reboot-release-qualification-and-delivery`** (reconciled & archived natively via `openspec archive`, syncing `openspec/specs/ci-release-readiness/spec.md`).
+  - `openspec validate --all --strict` (`17/17` specs, `0` active changes) & `openspec validate --archived --strict` (`31/31` archived changes): **PASS**.
+- **Workflow Hygiene & Regression Unit Tests:**
+  - `.github/workflows/ci.yml`: fixed `actions/dependency-review-action@v4.7.1` input `scope: runtime` → `fail-on-scopes: runtime` without disabling or weakening the job.
+  - Added regression unit tests for the `7459757` Codex fixes: `?redirect=` query preservation (`rm=1&backend=canvas2d`) in `tests/unit/navigation25d.test.ts` and `Canvas2DFallbackCompositor` non-dipping crossfade opacity in `tests/unit/compositor25d.test.ts`.
+- **Fresh Local & Hosted Verification Evidence:**
+  - `npm run check`: **PASS** (`11` unit files / `60` unit tests; `dist/assets/index-*.js` = `87.24 kB` raw / **`24.82 kB` gzipped** `<= 50 KB` budget; `check:command-surface` `35` files / `18` scripts; `check:status-honesty` `0` active changes; `check:no-test-hook` PASS on `1` JS asset).
+  - `npm audit --audit-level=high`: **PASS** (`exit 0`, `0` High / `0` Critical).
+  - `python tools/asset-pipeline/process_assets.py --verify-only`: **PASS** (`32` assets, `13.54 MB / 30.00 MB` cap).
+  - Playwright cross-engine verification: `--project=default` **`14/14` PASS** (Edge GPU Fast-4G `945 ms` / `rAF p95 = 6.20 ms`, SwiftShader Economy `rAF p95 = 16.80 ms`, Firefox `rAF p95 = 12.12 ms`, Playwright WebKit matrix `rAF p95 = 24.0 ms`, `0` errors); `--project=firefox` **`13/13` PASS** (`rAF p95 = 12.12 ms`, `CPU p95 = 1.00 ms`, `0` long tasks); `--project=webkit` `11/13` PASS (2 documented Windows-WebKit-specific caveats in `docs/RELEASE_CERTIFICATION.md` §3.2).
+  - Hosted CI on PR #10: `quality` **PASS**, `browser-smoke` (`11/11` Ubuntu Chromium) **PASS**; `dependency review (production scope)` is non-required on public repo `main` (no branch protection/rulesets) and fails solely because GitHub Dependency Graph is disabled in repo settings (`"dependencies": {}`, `npm audit --audit-level=high` passes with `0` High/Critical).
+- **Next action:** Final orchestrator audit, commit/push qualification closeout to PR #10, verify hosted CI & `@codex review`, and merge PR #10 (without public deployment).
+
+---
 ## 2026-12-08 — Cosmic Atlas 2.5D Reboot — PR #10 Open, Hosted CI Passing & Codex P2 Review Remediated
 
 Status: **READY FOR REVIEW (Locally Qualified Tiers 1–3; Pending Tier 4 Owner-Assisted Physical Apple Hardware Verification)**

@@ -76,7 +76,7 @@ Three isolated, non-product probe attempts were executed in `<Artifact Directory
   - **Simplified Three.js (`0.185.1`):** Measured from current repo `dist/` (`three.webgpu` `1,033 kB` raw / `283.6 kB` gzip; `node_modules/three` `22.1 MB`; standard WebGL `three` ~165 kB gzip). Not re-benchmarked as an orthographic 2.5D plane rig in the probe.
 - **Unavailable Locally (Pending / Blocked):**
   - **Playwright WebKit (`webkit-2336`):** Missing locally during Phase A; will be installed in Phase B (`npx playwright install webkit`) as a Safari-engine emulation proxy.
-  - **Physical macOS Safari (MacBook Air M5) & iOS Safari (iPhone 16 Pro):** Unavailable on this Windows 11 host; remains an explicit pending owner-assisted physical-device verification item.
+  - **Physical macOS Safari / iOS Safari hardware:** Unavailable on this Windows 11 host; under Owner Amendment v1.2 (2026-12-08), physical-device verification is optional, unverified supplementary coverage rather than a mandatory release blocker (Playwright WebKit is never claimed as complete proof of physical Safari compatibility).
 
 ---
 
@@ -145,6 +145,6 @@ All four §7 confirmation criteria passed on real Vertical Slice artwork (`astra
    - **Playwright WebKit (`balanced`):** startup `678 ms`, `rAF p95 = 24.0 ms`, `CPU p95 = 1.00 ms`, `longTasks = 0`, `VRAM = 9.84 MB`, `0` errors.
 2. **Alpha & fallback parity:** Aspect-preserving cover (16:9 backdrops) and contain (1:1 heroes/glows) verified across `1280×800`, `1920×800`, `390×844`, and forced Canvas 2D fallback (`?backend=canvas2d`) with visually indistinguishable output and zero halos, clipping, or exposed borders.
 3. **Context restoration & VRAM discipline:** 15-hop soak + rapid cancellation returned `uploadedTextureCount = 4` (`0` leaked textures); simulated `webglcontextlost`/`webglcontextrestored` and aborted network fetches recovered cleanly with truthful error publication.
-4. **Bounded engineering complexity:** Core compositor stack (`src/engine/{webgl2Compositor,canvas2dCompositor,compositorFactory,types}.ts`) measures **`902 LOC`** (`<= 1,500 LOC` ceiling).
+4. **Bounded engineering complexity:** Core compositor stack (`src/engine/{webgl2Compositor,canvas2dCompositor,compositorFactory,types}.ts`) measures **`917 LOC`** (`902 LOC` at Change 2 confirmation; `<= 1,500 LOC` ceiling).
 
 **Decision locked:** Zero-dependency `WebGL2Compositor` + `Canvas2DFallbackCompositor` is **Accepted** for Changes 3–6.

@@ -1,7 +1,14 @@
 # Proposal — Eight-Domain Adversarial Qualification & Codex-Reviewed PR Delivery
 
-> **implementation status: IN PROGRESS**
-> Locally qualified across Tiers 1–3 with independent adversarial review (`APPROVE WITH MINOR NOTES`, 0 P0/P1) and OpenSpec archival of Changes 1–5 complete. Task 1.4 (Tier 4 physical MacBook Air M5 & iPhone 16 Pro) remains explicitly `PENDING (Owner-Assisted Physical Device Qualification)`.
+> **implementation status: COMPLETE**
+> Reconciled under the Owner Policy Amendment (Platform-Agnostic Browser Qualification): mandatory physical Apple hardware verification (MacBook Air M5 / iPhone 16 Pro / Tier 4 blocker) was superseded by the owner in favor of comprehensive platform-agnostic browser-capability qualification, while retaining physical-device testing explicitly as optional, unverified supplementary coverage.
+
+## Owner Policy Amendment (Platform-Agnostic Browser Qualification)
+
+- Cosmic Atlas is a browser-native, platform-agnostic application.
+- Mandatory physical Apple hardware verification (MacBook Air M5, iPhone 16 Pro, Apple Silicon, and owner-assisted physical-device release gates) is **superseded and removed** as a release/merge blocker, without introducing any other mandatory hardware-model blocker.
+- Comprehensive browser-capability qualification (Chromium/Edge, Firefox, Playwright WebKit, desktop/tablet/mobile viewports, mouse/keyboard/touch, WebGL2 + automatic Canvas 2D fallback, adaptive quality, context loss/restoration, reduced motion, constrained SwiftShader rendering, and static hosting) remains mandatory and verified.
+- Unperformed physical-device testing is explicitly and honestly documented as **optional, unverified supplementary coverage** (zero physical-device tests were executed, and Playwright WebKit does NOT prove complete physical Safari compatibility).
 
 ## Why
 

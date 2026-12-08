@@ -5,7 +5,11 @@ import { Camera25D } from '../../src/engine/camera25d.js';
 import { QualityController } from '../../src/engine/qualityController.js';
 import type { LayerCompositor } from '../../src/engine/types.js';
 import { CosmicNavigator } from '../../src/navigation/navigator.js';
-import { buildAtlasUrl, parseAtlasRoute } from '../../src/navigation/routes.js';
+import {
+  bindHistoryRouting25D,
+  buildAtlasUrl,
+  parseAtlasRoute
+} from '../../src/navigation/routes.js';
 import type { UniverseGraph } from '../../src/universe/schema.js';
 
 const KNOWN = new Set(['astral-chart', 'obsidian-rift', 'eventide-maw']);
@@ -113,6 +117,52 @@ describe('BASE_URL routing & CosmicNavigator (Change 1 Task 4.5)', () => {
     expect(buildAtlasUrl('obsidian-rift', '/cosmic-atlas/')).toBe(
       '/cosmic-atlas/atlas/obsidian-rift'
     );
+  });
+
+  it('preserves rm and backend query params from 404.html ?redirect= when committing URLs', () => {
+    const pushState = vi.fn();
+    const replaceState = vi.fn();
+    const addEventListener = vi.fn();
+    const removeEventListener = vi.fn();
+
+    vi.stubGlobal('window', {
+      location: {
+        pathname: '/',
+        search: '?redirect=%2Fatlas%2Fobsidian-rift%3Frm%3D1%26backend%3Dcanvas2d'
+      },
+      history: {
+        pushState,
+        replaceState
+      },
+      addEventListener,
+      removeEventListener
+    });
+
+    try {
+      const binding = bindHistoryRouting25D({
+        knownNodeIds: KNOWN,
+        onRouteChange: vi.fn()
+      });
+
+      binding.replace('obsidian-rift');
+      expect(replaceState).toHaveBeenCalledWith(
+        { cosmicAtlasNodeId: 'obsidian-rift' },
+        '',
+        '/atlas/obsidian-rift?rm=1&backend=canvas2d'
+      );
+
+      binding.push('eventide-maw');
+      expect(pushState).toHaveBeenCalledWith(
+        { cosmicAtlasNodeId: 'eventide-maw' },
+        '',
+        '/atlas/eventide-maw?rm=1&backend=canvas2d'
+      );
+
+      binding.unsubscribe();
+      expect(removeEventListener).toHaveBeenCalledWith('popstate', expect.any(Function));
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('cancels stale transitions on rapid navigation and reports asset failures truthfully', async () => {
