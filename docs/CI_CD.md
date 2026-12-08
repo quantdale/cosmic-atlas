@@ -1,328 +1,85 @@
-# CI, validation automation, and release pipeline
+# CI, Validation Automation, and Release Pipeline
 
-CI must distinguish deterministic code/physics gates from environment-sensitive GPU/browser gates. A green CI badge must never imply a GPU path was tested when the runner cannot provide that environment.
+CI separates deterministic static/unit/asset checks from browser execution and never claims hardware-GPU or physical-device coverage on runners that lack those environments.
 
-## 1. Required local aggregate
+## 1. Local Aggregate Gate (`npm run check`)
 
-`npm run check` (or selected package manager equivalent) executes, in deterministic order:
+`npm run check` executes the deterministic repository gate in order:
 
-1. format check;
-2. lint;
-3. TypeScript typecheck;
-4. unit tests;
-5. CPU physics/reference tests (within the unit run);
-6. build;
-7. command-surface check (`check:command-surface` — every documented `npm run` name exists);
-8. implementation-status honesty (`check:status-honesty` — planning-complete is not implementation-complete);
-9. shared-shader / legacy-state boundary (`check:shader-boundary`);
-10. test-hook absence (`check:no-test-hook`).
+1. `npm run format:check` — Prettier formatting check across the workspace.
+2. `npm run lint` — ESLint static analysis.
+3. `npm run typecheck` — `tsc --noEmit` (`exactOptionalPropertyTypes` and `noUncheckedIndexedAccess` enabled).
+4. `npm run test` — Vitest unit test suite (universe graph validation, camera/transition/quality logic, deployment contract, and test-hook guard tests).
+5. `npm run build` — production TypeScript check + Vite bundle (`dist/`, no source maps, zero runtime dependencies).
+6. `npm run check:command-surface` — verifies every active documented `npm run <script>` exists in `package.json`.
+7. `npm run check:status-honesty` — enforces honest implementation status markers on active OpenSpec changes.
+8. `npm run check:no-test-hook` — verifies production JS assets under `dist/` contain zero `__ATLAS_APP__` test hooks or unsubstituted build defines.
 
-Browser/visual/performance suites remain separate because they may require browsers, artifacts, or GPUs.
+Additional local verification commands:
 
-## 2. GitHub Actions jobs
+- `npm run e2e` (alias `npm run test:browser`) — runs the full local Playwright 2.5D browser suite (`playwright test --project=default --workers=2`).
+- `npm run coverage:report` — report-only static unit-test import coverage summary.
+- `python tools/asset-pipeline/process_assets.py --verify-only` — validates `public/assets/manifest.json` acceptance statuses, SHA-256 checksums, and combined asset budget (`<= 30 MB`).
+- `openspec validate --all --strict && openspec validate --archived --strict` — validates all active and archived OpenSpec specifications.
 
-Recommended jobs:
+## 2. Hosted GitHub Actions Workflow (`.github/workflows/ci.yml`)
 
-### quality
+The workflow enforces least-privilege `permissions: { contents: read }`, branch `concurrency` with `cancel-in-progress: true`, explicit `timeout-minutes` on every job, Node `22.12.0`, and immutable commit-SHA-pinned actions.
 
-- checkout;
-- setup exact Node/package manager;
-- dependency install with lockfile frozen;
-- format check;
-- lint;
-- typecheck;
-- unit/reference tests;
-- command-surface check (`node scripts/check-command-surface.mjs`);
-- implementation-status honesty check (`npm run check:status-honesty`);
-- shared-shader / legacy-state boundary check (`npm run check:shader-boundary`);
-- install the pinned OpenSpec CLI and run `openspec validate --all --strict` and `openspec validate --archived --strict`;
-- build;
-- production test-hook absence (`npm run check:no-test-hook`).
+### 2.1 `quality` (`ubuntu-latest`, 20 min timeout)
 
-### browser-smoke (Chromium, WebGL2 fallback; M0 boot/fallback smoke + product entry)
+1. Checkout and setup Node `22.12.0` with npm cache.
+2. `npm ci` (exact lockfile install).
+3. Install pinned OpenSpec CLI (`@fission-ai/openspec@1.9.0`) and run:
+   - `openspec validate --all --strict`
+   - `openspec validate --archived --strict`
+4. `npm audit --audit-level=high` — blocks on High/Critical advisories.
+5. Verify 2.5D asset pipeline manifest & checksums:
+   - `python3 -m pip install pillow`
+   - `python3 tools/asset-pipeline/process_assets.py --verify-only`
+6. `npm run check` — full format, lint, typecheck, unit test, build, command-surface, status-honesty, and no-test-hook gate.
+7. `npm run coverage:report` — report-only unit-test import coverage summary.
 
-- install the pinned Playwright Chromium browser (`--with-deps chromium`);
-- build and serve the production artifact;
-- run `tests/browser/smoke.spec.ts` on the `default` project (`--workers=1`) and assert its 5-test coverage (`check-smoke-coverage.mjs`);
-- run `tests/browser/product-entry.spec.ts` (bare-root product entry, no `legacy=1`, atlas shell) in its own step with its own coverage assertion;
-- archive screenshot/console logs on failure.
+### 2.2 `browser-smoke` (`ubuntu-latest`, `needs: quality`, 20 min timeout)
 
-This is the reliable hosted browser gate. It runs two backend-agnostic rows on software WebGL2.
+1. Checkout, setup Node `22.12.0`, and `npm ci`.
+2. Install pinned Playwright Chromium (`npx playwright install --with-deps chromium`).
+3. Run the 2.5D Cosmic Atlas Playwright suite against bare `/` (`astral-chart`) under software WebGL2 / Canvas 2D fallback:
+   - `tests/browser/compositor-25d.spec.ts`
+   - `tests/browser/minimalist-shell-a11y.spec.ts`
+   - `tests/browser/universe-10-scenes.spec.ts`
+   - `tests/browser/soak-and-perf.spec.ts`
+4. Assert exact executed test count with zero silent skips via `node scripts/check-smoke-coverage.mjs e2e-results.json 11`.
+5. Upload `test-results/` and `playwright-report/` artifacts on failure.
 
-The **legacy row** (`smoke.spec.ts`) boots the legacy root via `?legacy=1` — the cheap diagnostic gradient, not the heavy lensing/Kerr passes — plus the forced-WebGL2 gradient and the forced-unsupported terminal UX. Being cheap, it proves the app boots to a truthful ready/fallback/unsupported terminal state, the WebGL2 fallback path renders, the canvas is non-zero, interaction/resize are safe, and the console/page error channels stay clean (section 5). It is NOT a WebGPU or full-scene validation.
+### 2.3 `dependency-review` (`pull_request` only, 15 min timeout)
 
-The **product-entry row** (`product-entry.spec.ts`) enters the bare root with no `legacy=1`, requires the `/atlas/black-hole` redirect, and observes the atlas shell in a truthful ready, fallback, or unsupported state. It never reads a lensed pixel or waits for a hyperspace phase: `host.init()` resolves at the ready stage before any frame renders, so its `ARRIVAL_TIMEOUT_MS` ceiling (180 s in CI, env-overridable) is a safety net for a hung init rather than an expected wait. This is the slowest-still-bounded hosted step; its own `check-smoke-coverage` assertion (expected 1) makes a skip fail.
+Runs `actions/dependency-review-action` with `fail-on-scopes: runtime` (verifying Cosmic Atlas remains zero-runtime-dependency). Note: `actions/dependency-review-action` requires **GitHub Dependency Graph** to be enabled in GitHub repository settings; when that repo setting is disabled, the job reports an API/configuration error even though `package.json` ships `"dependencies": {}` and `npm audit --audit-level=high` inside `quality` passes with 0 High/Critical findings. The job is kept intact (never bypassed or removed).
 
-Why the full behavioral/parity/golden suite is NOT a hosted job: hosted runners have no GPU, so heavy TSL lensing/Kerr shaders and the full-screen hyperspace transition compile/render at seconds-per-frame under software WebGL2, and hosted runner speed varies wildly run-to-run (a black-hole arrival measured 18s in one hosted run and >180s in another). No fixed timeout survives that variance, so the full suite cannot be a *stable* hosted gate. It is a local capable-runner gate instead (see below) — this is explicit environment routing, not silent coverage reduction.
+## 3. Platform-Agnostic Browser Qualification Tiers vs. Hosted CI vs. Optional Physical Devices
 
-### full browser suite / parity / goldens / second engine (local capable runner)
+Qualification results follow the platform-agnostic four-tier taxonomy documented in `docs/RELEASE_CERTIFICATION.md` (Owner Amendment v1.2):
 
-Run on a WebGPU-capable machine (the environment the goldens' hardware-WebGPU baselines were captured on):
+- **Hosted CI (`quality` + `browser-smoke`):** Proves Tier 1 deterministic gates and Tier 1/2 headless Chromium software WebGL2 & Canvas 2D execution across all 10 scenes, minimalist shell/accessibility, and 25-hop soak (`11/11`).
+- **Local Multi-Engine Execution (`npm run e2e`, `--project=firefox`, `--project=webkit`):** Adds Tier 2/3 real local browser and engine verification across Chromium/Edge GPU (Fast-4G), Chromium SwiftShader (`economy`), Mozilla Firefox, and Playwright WebKit (Safari-engine proxy only — **never claimed as complete proof of physical Safari compatibility**).
+- **Optional Physical-Device Coverage (Tier 4 — Not Required for Release, Unverified):** Physical consumer devices (such as macOS Safari or iOS Safari hardware) cannot run on hosted Linux runners or local Windows hosts; under Owner Amendment v1.2, physical-device testing is optional, unverified supplementary coverage rather than a release blocker, and is never claimed as executed.
 
-```bash
-npm run e2e                                    # full default project: behavioral + numerical parity + visual goldens
-npx playwright install firefox && npx playwright test --project=firefox   # second-engine compatibility matrix
-```
+## 4. Build-Time Test Hook Opt-In & URL Overrides
 
-- The **numerical CPU/GPU parity** corpora (`integrator-parity`, `kerr-parity`, neutron-star parity) decode rendered rays and compare against a binary64 CPU reference within f32 tolerance.
-- The **visual goldens** (`tests/browser/visual-goldens.spec.ts`, `golden:` titles) compare against hardware-WebGPU baselines (`docs/cosmic-atlas/GOLDEN_IMAGES.md`); they cannot be pixel-matched on software WebGL2 and are therefore capable-runner-only. `ARRIVAL_TIMEOUT_MS` (env-overridable, `tests/browser/support/appHarness.ts`) covers slower local machines.
-- **Firefox** headless has no WebGL context on a GPU-less host, so the second-engine compatibility matrix also runs on a capable local machine, not hosted CI.
+The E2E telemetry hook (`window.__ATLAS_APP__`) is strictly gated behind a build-time define (`import.meta.env.DEV || __ATLAS_TEST_HOOKS_OPT_IN__`), never a runtime query parameter:
 
-Record each local-gate result (with counts and the machine/backend) as evidence in the release certification; mark it environment-deferred for hosted CI rather than silently green.
+- `npm run build` defines `__ATLAS_TEST_HOOKS_OPT_IN__ = false`, stripping the hook from production assets. `npm run check:no-test-hook` fails if any production JS bundle contains the hook or unsubstituted define.
+- `npm run build:e2e` and `npm run preview:e2e` enable `VITE_ATLAS_TEST_HOOKS=1` for Playwright's managed `webServer` so E2E specs can inspect `ResourceScope`, texture counts, and frame pacing without polluting production builds.
 
-### docs/link
+Supported runtime URL parameters:
 
-Optional later: validate internal Markdown links and required agent-state fields.
+- `?backend=canvas2d` — forces the Canvas 2D fallback compositor for parity testing.
+- `?rm=1` — enables Reduced Motion (`data-reduced-motion="true"`, `180 ms` crossfade, zero idle draws when stationary).
+- `?quality=economy|balanced|high` — pins the initial graphics quality tier.
+- `/?legacy=1` — retired v1 query parameter; gracefully ignored and boots cleanly into `astral-chart`.
 
-### benchmark
+## 5. Lockfile, Asset & Truthfulness Rules
 
-Do not run authoritative GPU performance benchmarks on arbitrary shared hosted runners. Use manual/self-hosted/known hardware and upload structured results.
-
-## 3. Lockfile rule
-
-CI installs exactly from the committed lockfile. Dependency updates are explicit changes with build/browser verification.
-
-Do not use floating `latest` installs in CI.
-
-## 4. Caching
-
-Cache package-manager downloads, not generated test truth. Never cache build artifacts in a way that can skip compilation of changed shader code.
-
-Playwright browser caching is acceptable if version-keyed correctly.
-
-## 5. Browser smoke requirements
-
-Smoke test should fail on:
-
-- page crash;
-- unhandled rejection;
-- uncaught exception;
-- unexpected console error;
-- renderer initialization timeout;
-- missing canvas;
-- zero-size render surface;
-- missing status/backend label;
-- fatal asset load.
-
-The test must distinguish expected warnings for unsupported WebGPU from real failures.
-
-## 6. Deterministic browser test API
-
-Expose development/test-only hooks behind build environment or a namespaced global, for example:
-
-```ts
-window.__BLACKHOLE_TEST__ = {
-  loadPreset(id),
-  setFixedTime(t),
-  setViewportQuality(...),
-  waitForStableFrame(),
-  getRuntimeStatus(),
-  captureProbe(x, y)
-}
-```
-
-Keep this API small and documented. Production may omit it if feasible.
-
-### Atlas test-hook opt-in (U-04)
-
-The atlas shell's `window.__ATLAS_APP__` hook (host access, forced continuous
-render, synchronous framebuffer readback) is gated on a BUILD-TIME opt-in,
-never a runtime toggle:
-
-- `npm run build` (the artifact CI validates and any deployment serves)
-  substitutes `__ATLAS_TEST_HOOKS_OPT_IN__` with `false`; the bundle carries
-  **no hook at all** and no unsubstituted define. Enforced by
-  `scripts/check-no-test-hook.mjs`, which runs as the last step of
-  `npm run check`.
-- `npm run build:e2e` sets `VITE_ATLAS_TEST_HOOKS=1`; Vite's `define`
-  substitutes the gate so the hook is installed. The Playwright `webServer`
-  builds its own e2e bundle via `npm run build:e2e && npm run preview`, so
-  the browser suite always runs against a hook-bearing artifact and a plain
-  production build can never silently disable the suite.
-
-Any new spec that drives `__ATLAS_APP__` must therefore run against the
-webServer-managed bundle (the default for `npx playwright test`), not against
-a stale `dist/` from a production build.
-
-### URL decision overrides
-
-Dev/test-only query parameters force backend/debug decisions so fallback UX
-stays exercisable on capable machines (implemented in `src/app/testHooks.ts`,
-consumed by both application shells):
-
-- `?backend=webgpu|webgl2|unsupported` — pins the renderer decision. On the
-  root route it overrides the capability decision directly. On `/atlas/*`
-  routes it forwards `webgpu`/`webgl2` to the shared kernel (`forcedBackend`
-  option): `webgl2` boots `WebGPURenderer` pinned to its WebGL2 backend, and
-  a forced `webgpu` that fails will not silently degrade. `unsupported` is a
-  root-app terminal-UX concept; atlas boot failures surface through the atlas
-  status line instead.
-- `?view=diagnostic|environment|off` — root-route initial debug view.
-
-Capability telemetry always reports the REAL probes regardless of overrides.
-
-## 7. Visual regression strategy
-
-Golden capture requires fixed:
-
-- browser version;
-- viewport;
-- DPR/internal scale;
-- preset;
-- seed/time;
-- temporal sample count;
-- backend;
-- tone-mapping path.
-
-A visual diff failure should upload:
-
-- expected;
-- actual;
-- diff image;
-- metadata JSON;
-- console/runtime status.
-
-Do not auto-update goldens in CI.
-
-## 8. Physics fixture generation
-
-Fixture generation is a separate explicit command, never part of normal tests. It is a MANUAL
-procedure driven by the offline Python pipeline (there is no `npm run physics:fixtures` — the
-generators need the pinned interpreter and the pinned network records, so they cannot be a portable
-npm script). The documented procedure is `tools/cosmic-data/README.md` "Reproduction gate":
-
-```bash
-python -m pip install -r tools/cosmic-data/requirements.txt
-python tools/cosmic-data/fetch_sxs_record.py      # pinned Zenodo record, MD5-checked
-python tools/cosmic-data/reduce_bbh_merger.py     # deterministic reduction (writes tests/unit/fixtures/bbm-parity.json)
-python tools/cosmic-data/restricted_three_body.py  # GC self-check; byte freshness is local (3.13.5 + numpy 2.5.2)
-```
-
-Generation must:
-
-- use converged high-precision/reference settings;
-- write generator commit/method/settings;
-- show old/new diff;
-- require review.
-
-Normal tests only consume committed fixtures.
-
-## 9. Shader compilation coverage
-
-Once multiple variants exist, browser tests should instantiate/compile each supported variant even if it is not default:
-
-- numerical Schwarzschild;
-- LUT Schwarzschild;
-- Kerr numerical;
-- forced WebGL2-compatible subset.
-
-A dormant shader variant that no longer compiles is a failing build.
-
-## 10. Capability injection tests
-
-Where real hardware conditions are unavailable, unit-test decision logic with synthetic capability snapshots:
-
-- WebGPU available/full features;
-- WebGPU unavailable + WebGL2 available;
-- no supported GPU backend;
-- timestamp query missing;
-- LUT feature/resource failure;
-- reduced texture limits.
-
-Do not mock GPU numerical correctness through these tests; they validate product decision logic only.
-
-**Implemented (verification-gate-integrity 7.4/V-12):** the decision table in
-`tests/unit/capability.test.ts` covers all six documented failure modes. The
-`BackendDecisionInput` carries `webgpuMissingRequiredFeature` so "WebGPU
-present but missing a required feature" is expressible; the three cases that
-are decided OUTSIDE the backend decision (timestamp-query absence, LUT
-failure, reduced texture limits) are marked explicitly in the table with the
-reason and the owning module — never silently omitted.
-
-**New hosted checks added by the same change (8.2/V-05 compensations):**
-
-- `scripts/check-smoke-coverage.mjs` — the smoke job fails when any test
-  skips or fewer than the expected count executes (a skip is not a pass);
-- the GC1 offline self-check runs in CI and must exit 0. Byte freshness
-  of `tools/cosmic-data/reports/` is a local gate on CPython 3.13.5 +
-  numpy 2.5.2; ubuntu-latest's Python changes the IC hash, and
-  setup-python has no 3.13.5 build for that image. The BBH reducer
-  artifacts remain stored-verdict evidence;
-- `npm run coverage:report` — static unit-test import-coverage report
-  (report-only), naming modules with no unit-test importer;
-- `tests/unit/goldenInventory.test.ts` — GPU-less golden baseline inventory
-  (set equality in both directions) that runs inside `npm run test` and
-  therefore in the hosted quality job.
-
-## 11. Device-loss/error tests
-
-Implement injectable renderer lifecycle faults so browser tests can verify:
-
-- device lost -> visible recovery state;
-- successful recreation -> rendering resumes;
-- repeated failure -> actionable terminal message;
-- temporal/resources reset;
-- no duplicate frame loops/event handlers.
-
-## 12. Pull-request gate policy
-
-Before M2:
-
-- quality + browser smoke blocking where supported.
-
-M2 onward:
-
-- physics reference tests blocking.
-
-M3 onward:
-
-- core visual goldens blocking in deterministic environment.
-
-M6 onward:
-
-- benchmark report required for performance-sensitive changes, initially informational.
-
-M8 onward:
-
-- numerical/LUT equivalence suite blocking.
-
-M9 onward:
-
-- Kerr spin-zero convergence blocking.
-
-## 13. Branch/commit policy for autonomous agents
-
-At each coherent checkpoint:
-
-- no unrelated files staged;
-- all changed files reviewed via diff;
-- tests recorded in checkpoint report;
-- commit message identifies milestone/backlog IDs when useful;
-- push branch;
-- update `.agent/STATE.md` before handoff.
-
-Do not rewrite shared history or force-push unless explicitly authorized.
-
-## 14. Deployment preview
-
-When hosting integration is added, PR previews should use the production build and HTTPS because WebGPU requires secure contexts in normal browser deployment.
-
-Preview page must expose backend/status so reviewers know whether they saw WebGPU, fallback, or unsupported mode.
-
-## 15. Production release gates
-
-Release only when:
-
-- cumulative quality gates pass;
-- production build tested from clean install;
-- HTTPS deployment verified;
-- no source maps/secrets or development-only data unintentionally exposed;
-- asset/provenance audit complete;
-- browser matrix current;
-- error UX tested;
-- release benchmark report attached/linked;
-- `.agent/STATE.md` and user docs reflect shipped state.
-
-## 16. CI truthfulness rule
-
-Every job name and report must say what actually ran. The hosted browser job is `browser-smoke` (M0 backend-agnostic boot/fallback smoke on Chromium under WebGL2 fallback), never `gpu-test` and never "full suite", because the runner never acquired WebGPU and cannot stably run the GPU-heavy scenes. The full behavioral/parity/golden suite and the Firefox second-engine matrix are local capable-runner gates whose results are recorded as evidence (section 2) and marked environment-deferred for hosted CI — recorded explicitly, never silently marked successful.
+- **Lockfile:** CI installs strictly via `npm ci`. No floating `latest` installs.
+- **Assets:** Runtime artwork is generated offline via `tools/asset-pipeline/process_assets.py`, verified against `public/assets/manifest.json` (`requireAccepted: true`), and bounded within the `30 MB` combined cap.
+- **Truthfulness:** Every CI job name and release report states only what actually executed. Hosted Linux runs never claim GPU WebGL2 parity or physical Apple Safari verification.

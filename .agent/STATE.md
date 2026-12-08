@@ -1,3 +1,143 @@
+## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Owner Amendment v1.2 Reconciled, All 6 OpenSpec Changes Archived & Pre-Merge Qualified
+
+Status: **`QUALIFIED (Platform-Agnostic Browser Capability Basis)` — Ready for Final Audit & PR #10 Merge**
+Branch: `reboot/cosmic-atlas-25d` · PR: **#10** (`https://github.com/quantdale/browser-blackhole/pull/10`) · Archival Tag: `archive/v1-relativistic-simulator-d699e11` (pushed at `d699e11`).
+
+- **Owner Policy Amendment v1.2 (Platform-Agnostic Browser Qualification):**
+  - Mandatory physical Apple hardware gating (MacBook Air M5 / iPhone 16 Pro / Tier 4 owner-assisted blocker) was superseded by the owner in favor of comprehensive platform-agnostic browser-capability qualification (`docs/COSMIC_ATLAS_REBOOT_MASTER_PLAN.md` §1B, `docs/RELEASE_CERTIFICATION.md`, `docs/CI_CD.md`, `docs/adr/ADR-001-25d-rendering-foundation.md`).
+  - Zero physical-device tests were executed; physical-device testing is explicitly documented as **optional, unverified supplementary coverage**, and Playwright WebKit is never claimed as complete proof of physical Safari compatibility.
+- **All 6 Reboot OpenSpec Changes Archived Natively (31 Archived / 0 Active):**
+  - `2026-12-08-reboot-foundation-and-compositor` (`13/13`), `2026-12-08-reboot-art-pipeline-and-vertical-slice` (`8/8`, `ADR-001` Accepted, `903 LOC` compositor stack `<= 1,500 LOC`), `2026-12-08-reboot-minimalist-shell-and-accessibility` (`9/9`), `2026-12-08-reboot-handcrafted-universe-expansion` (`6/6`, 32/32 artworks accepted, `13.54 MB / 30 MB`), `2026-12-08-reboot-adaptive-perf-and-legacy-cutover` (`11/11`, `"dependencies": {}`, `-99,017` LOC retired), and **`2026-12-08-reboot-release-qualification-and-delivery`** (reconciled & archived natively via `openspec archive`, syncing `openspec/specs/ci-release-readiness/spec.md`).
+  - `openspec validate --all --strict` (`17/17` specs, `0` active changes) & `openspec validate --archived --strict` (`31/31` archived changes): **PASS**.
+- **Workflow Hygiene & Regression Unit Tests:**
+  - `.github/workflows/ci.yml`: fixed `actions/dependency-review-action@v4.7.1` input `scope: runtime` → `fail-on-scopes: runtime` without disabling or weakening the job.
+  - Added regression unit tests for Codex review fixes: `?redirect=` query preservation (`rm=1&backend=canvas2d`) in `tests/unit/navigation25d.test.ts`, `Canvas2DFallbackCompositor` non-dipping crossfade opacity & shared layer-transform alignment in `tests/unit/compositor25d.test.ts`, and `Camera25D` shared `computeLayerTransform` round-trip & portrait `390×844` WebGL2 NDC parity in `tests/unit/camera25d.test.ts`.
+- **Fresh Local & Hosted Verification Evidence:**
+  - `npm run check`: **PASS** (`11` unit files / `63` unit tests; `dist/assets/index-*.js` = `88.26 kB` raw / **`25.22 kB` gzipped** `<= 50 KB` budget; `check:command-surface` `35` files / `18` scripts; `check:status-honesty` `0` active changes; `check:no-test-hook` PASS on `1` JS asset).
+  - `npm audit --audit-level=high`: **PASS** (`exit 0`, `0` High / `0` Critical).
+  - `python tools/asset-pipeline/process_assets.py --verify-only`: **PASS** (`32` assets, `13.54 MB / 30.00 MB` cap).
+  - Playwright cross-engine verification: `--project=default` **`14/14` PASS** (Edge GPU Fast-4G `945 ms` / `rAF p95 = 6.20 ms`, SwiftShader Economy `rAF p95 = 16.80 ms`, Firefox `rAF p95 = 12.12 ms`, Playwright WebKit matrix `rAF p95 = 24.0 ms`, `0` errors); `--project=firefox` **`13/13` PASS** (`rAF p95 = 12.12 ms`, `CPU p95 = 1.00 ms`, `0` long tasks); `--project=webkit` `11/13` PASS (2 documented Windows-WebKit-specific caveats in `docs/RELEASE_CERTIFICATION.md` §3.2).
+  - Hosted CI on PR #10: `quality` **PASS**, `browser-smoke` (`11/11` Ubuntu Chromium) **PASS**; `dependency review (production scope)` is non-required on public repo `main` (no branch protection/rulesets) and fails solely because GitHub Dependency Graph is disabled in repo settings (`"dependencies": {}`, `npm audit --audit-level=high` passes with `0` High/Critical).
+- **Next action:** Final orchestrator audit, commit/push qualification closeout to PR #10, verify hosted CI & `@codex review`, and merge PR #10 (without public deployment).
+
+---
+## 2026-12-08 — Cosmic Atlas 2.5D Reboot — PR #10 Open, Hosted CI Passing & Codex P2 Review Remediated
+
+Status: **READY FOR REVIEW (Locally Qualified Tiers 1–3; Pending Tier 4 Owner-Assisted Physical Apple Hardware Verification)**
+Branch: `reboot/cosmic-atlas-25d` · PR: **#10** (`https://github.com/quantdale/browser-blackhole/pull/10`) · Archival Tag: `archive/v1-relativistic-simulator-d699e11` (pushed at `d699e11`).
+
+- **All 5 Implementation OpenSpec Changes Archived Natively:**
+  - `2026-12-08-reboot-foundation-and-compositor` (`13/13`), `2026-12-08-reboot-art-pipeline-and-vertical-slice` (`8/8`, `ADR-001` Accepted), `2026-12-08-reboot-minimalist-shell-and-accessibility` (`9/9`), `2026-12-08-reboot-handcrafted-universe-expansion` (`6/6`, 32/32 artworks accepted, `13.54 MB / 30 MB`), `2026-12-08-reboot-adaptive-perf-and-legacy-cutover` (`11/11`, `24.60 kB` gzipped single-chunk JS, `"dependencies": {}`, `-99,017` LOC retired).
+  - Active Change 6 (`reboot-release-qualification-and-delivery`): **`8/9 IN PROGRESS`** — Task 1.4 (physical **MacBook Air M5 / macOS Safari** & **iPhone 16 Pro / iOS Safari**) remains explicitly **`PENDING (Owner-Assisted Physical Device Qualification)`**.
+- **Hosted CI & `@codex review` Loop on PR #10:**
+  - Hosted CI on `fb45ede`: `quality (format/lint/typecheck/unit/build/assets)` **PASS (52s)**, `browser-smoke (2.5D Cosmic Atlas Chromium E2E)` **PASS (1m34s, 11/11 tests on Ubuntu)**; `dependency review (production scope)` fails on private repo without GitHub Advanced Security / Dependency Graph enabled (identical to baseline `main`; `npm audit --audit-level=high` inside `quality` passes with 0 High/Critical).
+  - `@codex review` on `fb45ede` reported 3 valid P2 findings: (1) premultiplied alpha-weighted `screen` blend in `src/engine/webgl2Compositor.ts`, (2) disposing late-settling `ImageBitmap`s after sibling load failure in `src/navigation/navigator.ts`, (3) propagating `ambientDrift` into `CompositorRenderState`. All 3 remediated with regression unit tests (`53/53` unit tests, `14/14` Playwright tests, `24.60 kB` gzip JS) and pushed for `@codex review` re-check.
+- **Next action (Owner):** Complete Tier 4 physical MacBook Air M5 & iPhone 16 Pro checklist in `docs/RELEASE_CERTIFICATION.md` §4 (or waive Tier 4 for merge with tracked follow-up) and review/merge PR #10.
+
+---
+## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Change 6 (`reboot-release-qualification-and-delivery`) Locally Qualified & OpenSpec Archived
+
+Status: **LOCALLY QUALIFIED / READY FOR PR & OWNER DEVICE VERIFICATION (Plan Revision `COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`)**
+Branch: `reboot/cosmic-atlas-25d` (baseline `d699e11`, verified annotated archival tag `archive/v1-relativistic-simulator-d699e11`).
+
+- **Change 6 Local Deliverables Complete (5/9 checked; Tasks 2.2–2.4 PR/CI/`@codex review` in flight; Task 1.4 Tier 4 Physical Apple Hardware explicitly `PENDING`):**
+  - Updated `docs/RELEASE_CERTIFICATION.md` (all 8 domains + 4-tier verification taxonomy + actionable owner checklist for physical MacBook Air M5 & iPhone 16 Pro) and `docs/CI_CD.md`.
+  - Archived completed Changes 1–5 via native `openspec archive ... --yes`, synced 6 new 2.5D canonical specs + 11 retained/updated canonical specs (17 total), and retired all 8 obsolete v1 physics/3D canonical specs cleanly (`openspec validate --all --strict` 18/18 PASS, `--archived --strict` 30/30 PASS).
+  - Independent Adversarial Diff Reviewer (`research`) audited full branch vs `d699e11` across all 5 domains (charter alignment, security/privacy, asset/manifest integrity, honest Apple hardware disclosure, Git safety): verdict **`APPROVE WITH MINOR NOTES`** (0 P0, 0 P1).
+- **Next action:** Commit Change 6 local deliverables, verify `origin/main` freshness, push `reboot/cosmic-atlas-25d` + `archive/v1-relativistic-simulator-d699e11`, open PR against `main`, verify hosted CI, run `@codex review` loop, and write `walkthrough.md`.
+
+---
+## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Change 5 (`reboot-adaptive-perf-and-legacy-cutover`) COMPLETE
+
+Status: **IN PROGRESS (Campaign Active — Plan Revision `COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`, Orchestrator-First Execution Active)**
+Branch: `reboot/cosmic-atlas-25d` (baseline `d699e11`, verified annotated archival tag `archive/v1-relativistic-simulator-d699e11`).
+
+- **Completed Change 5 (`reboot-adaptive-perf-and-legacy-cutover`, 11/11 tasks):**
+  - Context-isolated `cosmic-implementer` cut over `index.html` and `src/main.ts` exclusively to the 2.5D Cosmic Atlas (`/` → `astral-chart`, zero `?legacy=1`, zero unconditional hooks), relocated `renderSize.ts`/`resizeController.ts` into `src/engine/`, extracted `src/ui/icons.ts`, removed all retired v1 3D/GR simulator code, data/LUTs, obsolete scripts/tests, 59 legacy golden PNGs, `three`/`@types/three` (`"dependencies": {}`), `chunkSizeWarningLimit: 2000`, and unstarted `openspec/changes/spatial-atlas-continuous-navigation/`.
+  - Realigned `scripts/check-command-surface.mjs`, `scripts/coverage-report.mjs` (Windows slash fix), `.github/workflows/ci.yml`, `playwright.config.ts`, `AGENTS.md`, `openspec/project.md`, `.agent/START_HERE.md`, `.agent/QUALITY_GATES.md`, `docs/DEPLOYMENT.md`, and `README.md`.
+  - Added `tests/browser/soak-and-perf.spec.ts` (25-hop all-10-scenes soak with bounded heap guard `< 2.5×` without forced GC, hidden-tab 0-frame pause/resume, 5-viewport zero-overflow check).
+- **Independent Verification (`cosmic-verifier` — PASS WITH MINOR FINDINGS, 0 P0/P1):**
+  - `npm run check`: PASS (10 unit files / 51 unit tests; Vite build `dist/assets/index-*.js` = `86.19 kB` raw / **`24.51 kB` gzipped** `<= 50 KB` budget; `check:no-test-hook` PASS on 1 JS asset).
+  - `npm audit --audit-level=high`: PASS (`exit 0`).
+  - `openspec validate --all --strict` (25/25) & `openspec validate --archived --strict` (25/25): PASS.
+  - `python tools/asset-pipeline/process_assets.py --verify-only`: PASS (`32 assets, combined=13.54 MB / 30.00 MB cap`).
+  - `npx playwright test --project=default --workers=2`: **14/14 PASS** (all 6 2.5D specs including Edge GPU, SwiftShader Economy, Firefox, WebKit).
+  - **External Physical Hardware Disclosure (Tier 4):** Physical **MacBook Air M5 (macOS Safari)** and physical **iPhone 16 Pro (iOS Safari)** checks remain explicitly **`PENDING (Owner-Assisted Physical Device Qualification)`** (not locally available on this Windows 11 host).
+- **Next action:** Execute Change 6 (`reboot-release-qualification-and-delivery`, `0/9`) — consolidate 8-domain certification docs & OpenSpec sync/archival via `cosmic-implementer`, run fresh independent adversarial diff review (`research`), push branch + archival tag, open PR + `@codex review` loop, write `walkthrough.md`.
+
+---
+## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Change 4 (`reboot-handcrafted-universe-expansion`) COMPLETE
+
+Status: **IN PROGRESS (Campaign Active — Plan Revision `COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`, Orchestrator-First Execution Active)**
+Branch: `reboot/cosmic-atlas-25d` (baseline `d699e11`, archival tag `archive/v1-relativistic-simulator-d699e11`).
+
+- **Completed Change 4 (`reboot-handcrafted-universe-expansion`, 6/6 tasks):**
+  - Authored 7 prompt ledgers under `docs/design/prompts/{ember-reach,solaris-crown,cinder-belt,aethel-veil,crystal-nursery,verdant-halo,echo-pulsar}.md` and generated all 21 remaining artworks via `antigravity-image-generator` (`gemini-3.1-flash-image`), bringing the launch universe to **32/32 artworks** across all **10 handcrafted scenes** (`13.54 MB / 30.00 MB` combined archival masters + 3 runtime WebP tiers).
+  - Visually inspected all 21 standalone QA sheets (`#05060c` + checkerboard) and all 7 new rendered `1280×800` scenes via `read_file`; caught & fixed legacy `.atlas-topbar` background leak in `src/ui/shell.css`; marked all 32/32 assets `"accepted"` in `public/assets/manifest.json` with zero local paths.
+  - Context-isolated `cosmic-implementer` wired `LAUNCH_UNIVERSE_GRAPH` (all 10 scenes, 3 symmetric sibling pairs, `corona-pulse`/`radial-shimmer` accents) into `src/universe/catalog.ts` & `src/engine/preview25dApp.ts`, expanded `tests/unit/universeGraph.test.ts` (6/6), and added `tests/browser/universe-10-scenes.spec.ts`.
+- **Independent Verification (`cosmic-verifier` — PASS WITH MINOR FINDINGS, 0 P0/P1):**
+  - `npm run check`: PASS (81 files / 850 unit tests, `check:no-test-hook` PASS on 25 JS assets).
+  - `npm audit --audit-level=high`: PASS (`exit 0`).
+  - `python tools/asset-pipeline/process_assets.py --verify-only`: PASS (`32 assets, combined=13.54 MB / 30.00 MB cap`).
+  - `npx playwright test --project=default --workers=3 tests/browser/universe-10-scenes.spec.ts tests/browser/minimalist-shell-a11y.spec.ts`: **6/6 PASS**.
+- **Next action:** Delegate Change 5 (`reboot-adaptive-perf-and-legacy-cutover`, `0/11` tasks) to context-isolated `cosmic-implementer`, followed by fresh `cosmic-verifier` audit.
+
+---
+## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Change 3 (`reboot-minimalist-shell-and-accessibility`) COMPLETE
+
+Status: **IN PROGRESS (Campaign Active — Plan Revision `COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`, Orchestrator-First Execution Active)**
+Branch: `reboot/cosmic-atlas-25d` (baseline `d699e11`, archival tag `archive/v1-relativistic-simulator-d699e11`).
+
+- **Completed Change 3 (`reboot-minimalist-shell-and-accessibility`, 9/9 tasks):**
+  - Delegated implementation to context-isolated `cosmic-implementer`: `src/ui/{tokens.css,shell.css,shell.ts,wayfinder.ts,settingsSheet.ts,a11yOverlay.ts}`, `src/engine/{inputController.ts,preview25dApp.ts}`, and `tests/browser/minimalist-shell-a11y.spec.ts`.
+  - Full-bleed `100vw × 100dvh` stage, floating top-left `Up` + breadcrumbs, top-right Wayfinder (`<dialog>`, `K`/`/`, single-Escape, empty-search recovery) / Settings (in-place DOM mutation preserving focus + safe `localStorage` try/catch) / Hide-UI (`H` + discoverable `Show UI` pill), bottom-center caption + *About* disclosure (*Imagined Cosmic Landmark* / *Inspired by:*), semantic `<nav>`/`<button>` spatial hotspot overlay (`Camera25D.worldToScreen`, `>= 44 px` targets, `aria-live="polite"`), and top-level `#atlas-alerts` (`role="alert"`) mounted outside hidden HUD.
+  - Complete `[data-reduced-motion="true"]` CSS override + zero idle compositor draws when stationary under `?rm=1`. Zero executable `innerHTML`.
+- **Independent Verification (`cosmic-verifier` — PASS WITH MINOR FINDINGS, 0 P0/P1):**
+  - `npm run check`: PASS (81 files / 849 unit tests, `preview25dApp` `73.40 kB` raw / **`21.96 kB` gzipped**, `check:no-test-hook` PASS on 25 JS assets).
+  - `npm audit --audit-level=high`: PASS (`exit 0`).
+  - `npx playwright test --project=default --workers=3 tests/browser/minimalist-shell-a11y.spec.ts`: **5/5 PASS** (keyboard traversal, Wayfinder, Settings focus preservation, Hide-UI + alert visibility, `?rm=1`, mobile `390×844` zero overflow + `>= 44 px` buttons, in-page WCAG/ARIA DOM audit 0 violations).
+- **Next action:** Execute Change 4 (`reboot-handcrafted-universe-expansion`, `0/6` tasks) — generate and visually inspect the remaining 7 handcrafted scenes (~21 artworks), wire `LAUNCH_UNIVERSE_GRAPH` via `cosmic-implementer`, and verify via fresh `cosmic-verifier`.
+
+---
+## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Change 2 (`reboot-art-pipeline-and-vertical-slice`) COMPLETE & ADR-001 ACCEPTED
+
+Status: **IN PROGRESS (Campaign Active — Plan Revision `COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`, Orchestrator-First Execution Active)**
+Branch: `reboot/cosmic-atlas-25d` (baseline `d699e11`, archival tag `archive/v1-relativistic-simulator-d699e11`).
+
+- **Completed Change 2 (`reboot-art-pipeline-and-vertical-slice`, 8/8 tasks):**
+  - Built deterministic offline asset pipeline `tools/asset-pipeline/process_assets.py` (Python 3.13.5 + Pillow 12.0.0) with dark-ground alpha matting, opaque core preservation for black-hole silhouettes, edge-normalized vignette fading, archival `assets/masters/*.master.webp` preservation, 3 runtime WebP tiers (`economy`/`balanced`/`high` @ `q=76/80/84`), budget enforcement, and `--verify-only`.
+  - Generated, processed, standalone-inspected (`#05060c` + checkerboard), and live-scene-inspected all 11 Vertical Slice artworks (`shared-base`, `astral-chart`, `obsidian-rift`, `eventide-maw`) via `antigravity-image-generator` (`gemini-3.1-flash-image`). All 11 marked `"accepted"` in `public/assets/manifest.json` (`3.80 MB / 30.00 MB` combined cap).
+  - Wired `src/universe/catalog.ts` (`VERTICAL_SLICE_GRAPH`), aspect-preserving cover/contain scaling in `src/engine/{webgl2Compositor,canvas2dCompositor}.ts`, and real `AssetManager` + telemetry in `src/engine/preview25dApp.ts`.
+  - **ADR-001 Confirmed & Locked (`Accepted`):** Core compositor stack (`src/engine/{webgl2Compositor,canvas2dCompositor,compositorFactory,types}.ts`) = **`902 LOC`** (`<= 1,500 LOC`).
+- **Verification & Independent Audit:**
+  - `tests/browser/vertical-slice-gate.spec.ts` + `compositor-25d.spec.ts`: **4/4 PASS** (all 3 scenes across `1280×800`, `1920×800`, `390×844`, Canvas 2D fallback parity, 15-hop soak with `0` leaked textures, `webglcontextlost`/`restored` & network abort recovery, keyboard + `?rm=1`).
+  - `tests/browser/vertical-slice-matrix.spec.ts`: **PASS** across all 4 engines:
+    - Edge GPU (`balanced`, Fast-4G 9 Mbps cold): startup `989 ms`, `rAF p95 = 6.20 ms`, `CPU p95 = 0.20 ms`, `longTasks = 0`, `VRAM = 9.84 MB`, `0` errors.
+    - SwiftShader Software WebGL (`economy`): `rAF p95 = 16.80 ms` (`<= 33.3 ms`) with real layers + particles + `radial-shimmer`, `VRAM = 5.21 MB`, `0` errors.
+    - Firefox (`balanced`): startup `990 ms`, `rAF p95 = 12.12 ms`, `CPU p95 = 1.00 ms`, `0` errors.
+    - Playwright WebKit (`balanced`): startup `678 ms`, `rAF p95 = 24.0 ms`, `CPU p95 = 1.00 ms`, `0` errors.
+  - Fresh independent `research` verifier audited Change 2 and caught 2 P1 hardcoded local paths (`assets-config.json` `rawInputPath`, `vertical-slice-gate.spec.ts` `QA_SHOT_DIR`) + P2 `requireAccepted: true` & Canvas 2D transition anchor parity — all fixed before commit.
+  - `npm run check` PASS (81 test files / 849 unit tests, `preview25dApp` 15.79 KB gzipped, `check:no-test-hook` PASS) & `process_assets.py --verify-only` PASS.
+- **Next action:** Delegate Change 3 (`reboot-minimalist-shell-and-accessibility`, `0/9` tasks) to context-isolated `cosmic-implementer` subagent, followed by fresh `cosmic-verifier` audit.
+
+---
+## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Change 1 (`reboot-foundation-and-compositor`) COMPLETE
+
+Status: **IN PROGRESS (Campaign Active — Plan Revision `COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`)**
+Branch: `reboot/cosmic-atlas-25d` (branched from verified baseline `d699e11e76405da1470a88be98d34bda3c6015c`; annotated archival tag `archive/v1-relativistic-simulator-d699e11` preserved).
+
+- **Completed Change 1 (`reboot-foundation-and-compositor`, 13/13 tasks):**
+  - P0 security & build hygiene: remediated `cross-spawn` Critical/High advisories (`cross-spawn@7.1.2`, `vitest@4.1.12`); `npm audit --audit-level=high` exits `0`. Hardened `scripts/check-no-test-hook.mjs` with `tests/unit/checkNoTestHook.test.ts` (5/5) and gated `window.__BLACKHOLE_APP__` / `globalThis.__BLACKHOLE_TEST__` behind `import.meta.env.DEV || __ATLAS_TEST_HOOKS_OPT_IN__`.
+  - P1 static hosting: updated `public/_redirects` (404 for `.webp`, `.avif`, `.woff`, `.woff2`, `.ktx2`, `.jpeg`, `.gif`), `public/404.html` (`?redirect=` path preservation), and expanded `tests/unit/deploymentContract.test.ts`.
+  - Greenfield 2.5D architecture: `src/universe/{schema,validate}.ts`, `src/scenes/manifest.ts`, `src/assets/{resourceScope,resourceManager,assetTransfer,assetManager}.ts`, `src/engine/{types,camera25d,webgl2Compositor,canvas2dCompositor,compositorFactory,qualityController,preview25dApp}.ts`, `src/navigation/{routes,transitionDirector,navigator}.ts`.
+  - Compositor footprint: `src/engine/{webgl2Compositor,canvas2dCompositor,types,compositorFactory}.ts` totals ~635 LOC (`<= 1,500 LOC` ADR-001 budget); `preview25dApp` bundle chunk is `41.69 kB` (`13.16 kB` gzipped).
+- **Verification:**
+  - `npm run check`: PASS (Prettier, ESLint, `tsc --noEmit`, 80 test files / 843 unit tests, Vite build, `check:command-surface`, `check:status-honesty`, `check:shader-boundary`, `check:no-test-hook` on 25 JS assets).
+  - `npm audit --audit-level=high`: PASS (`exit 0`, 0 Critical, 0 High).
+  - `npx playwright test --project=default tests/browser/compositor-25d.spec.ts`: PASS (2/2 — WebGL2 render + rapid interrupted navigation with 0 texture leaks + simulated `webglcontextlost`/`restored`, and forced Canvas 2D fallback `?backend=canvas2d`).
+- **Next action:** Execute Change 2 (`reboot-art-pipeline-and-vertical-slice`, `0/8` tasks) — build Pillow asset pipeline, generate and visually inspect Vertical Slice artwork (`shared-base`, `astral-chart`, `obsidian-rift`, `eventide-maw`), and verify all 11 Vertical-Slice Continuation Gate criteria + ADR-001 confirmation.
+
+---
 ## 2026-11-13 — Orbital Playground frontend overhaul
 
 Status: **COMPLETE — explicit user-assigned UI work**, not a resumed implementation campaign.

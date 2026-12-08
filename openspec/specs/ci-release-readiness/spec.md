@@ -6,41 +6,30 @@ TBD - created by archiving change final-production-readiness. Update Purpose aft
 ## Requirements
 
 ### Requirement: Hosted CI executes the coverage it claims
-
-Every browser engine and suite the hosted CI reports as covered SHALL actually run in CI with the required browser installed. CI SHALL NOT name or imply coverage it does not execute.
+Hosted GitHub Actions CI MUST execute deterministic quality gates (`openspec validate --all --strict`, `openspec validate --archived --strict`, `npm audit --audit-level=high`, format, lint, typecheck, unit tests, command-surface, status-honesty, production build, `check:no-test-hook`) and 2.5D product-entry browser smoke checks. Release qualification is platform-agnostic and browser-capability-based (not gated on mandatory physical hardware models), and qualification docs MUST strictly distinguish automated browser tests, browser-engine runs (never claiming Playwright WebKit proves complete physical Safari compatibility), viewport/touch emulation, actual local browser execution, and optional unverified physical-device testing without ever claiming unperformed physical-device checks were executed.
 
 #### Scenario: Firefox compatibility is claimed
-
-- **GIVEN** the workflow declares Firefox compatibility coverage
-- **WHEN** the CI browser jobs run
-- **THEN** a job SHALL install Firefox and execute the `firefox` Playwright project
-- **AND** that job SHALL fail loudly if the Firefox browser is missing, never pass while skipping Firefox.
+- **GIVEN** release documentation cites Chromium/Edge, Firefox, Playwright WebKit, or Safari compatibility
+- **WHEN** checked against CI vs. local vs. optional physical-device qualification evidence
+- **THEN** documentation MUST distinguish hosted Chromium CI (Tier 1/2), local Playwright Firefox/WebKit runs (Tier 2/3, explicitly noting Playwright WebKit does NOT prove complete physical Safari compatibility), viewport/touch emulation (Tier 2), and optional unverified physical-device testing (never claimed as executed)
 
 #### Scenario: A hosted job cannot validate a GPU-only gate
-
-- **GIVEN** a suite (e.g. hardware-WebGPU visual goldens) whose baselines require a capability the hosted runner lacks
-- **WHEN** the CI topology is defined
-- **THEN** that suite SHALL be excluded from the hosted job and routed to a capable runner
-- **AND** its status SHALL be recorded as environment-deferred with a reason, never marked PASS on the hosted runner.
+- **GIVEN** hosted GitHub Actions runners lack dedicated GPUs and physical consumer devices
+- **WHEN** `docs/CI_CD.md` and `docs/RELEASE_CERTIFICATION.md` report CI and qualification status
+- **THEN** they MUST honestly state what hosted CI proves, distinguish browser-capability qualification (`QUALIFIED (Platform-Agnostic Browser Capability Basis)`) from unperformed physical-device testing, and disclose physical-device testing as optional, unverified supplementary coverage
 
 ### Requirement: The hosted browser gate is stable under software rendering
-
-The hosted browser gate SHALL contain only tests that are stable on a GPU-less software-WebGL2 runner. GPU-heavy tests (heavy TSL shader compilation, hyperspace transitions, hardware-WebGPU golden baselines, second-engine WebGL) SHALL run on a capable runner instead, with their results recorded as evidence and marked environment-deferred for hosted CI.
+The hosted Playwright smoke suite MUST boot Cosmic Atlas cleanly under headless Chromium software WebGL2 or Canvas 2D fallback within bounded timeouts without relying on hardware WebGPU.
 
 #### Scenario: A scene is too heavy to render stably on a hosted runner
-
-- **GIVEN** a test whose arrival depends on compiling/rendering heavy shaders or the hyperspace transition under software WebGL2, whose wall-clock varies severely with hosted runner speed
-- **WHEN** the hosted CI gate is defined
-- **THEN** that test SHALL NOT be in the hosted gate
-- **AND** it SHALL run on a capable (GPU) runner whose result is recorded in the certification
-- **AND** the hosted gate SHALL retain a cheap backend-agnostic smoke that proves boot, WebGL2 fallback rendering, and the unsupported terminal state.
+- **GIVEN** the 2.5D Cosmic Atlas bundle runs on a GPU-less runner under software WebGL2 or Canvas 2D fallback
+- **WHEN** the hosted browser smoke spec executes
+- **THEN** it MUST complete reliably within bounded CI timeouts (`<= 60 s` per test) with zero legacy heavy-shader timeouts
 
 #### Scenario: A green run is claimed stable
-
-- **GIVEN** the hosted browser gate
-- **WHEN** stability is asserted
-- **THEN** there SHALL be at least three consecutive green runs of the hosted jobs
-- **AND** a single lucky green run SHALL NOT be treated as sufficient.
+- **GIVEN** the hosted `browser-smoke` job passes
+- **WHEN** `scripts/check-smoke-coverage.mjs` inspects the JSON report
+- **THEN** all expected smoke tests MUST have executed with zero silent skips
 
 ### Requirement: Documented commands succeed on a clean cross-platform checkout
 
@@ -65,27 +54,22 @@ Control-plane documentation SHALL NOT declare a campaign complete or the project
 - **AND** a certification report SHALL cite the specific green runs, defect counts (P0=0, P1=0) and any environment-deferred gates.
 
 ### Requirement: Hosted CI SHALL boot the product entry
-
-The hosted browser job SHALL execute a check that enters through the product route and observes the atlas shell. A check that forces the legacy diagnostic application SHALL NOT be the only browser evidence the hosted job runs. The product-entry check SHALL remain stable on a GPU-less software-rendered runner. It SHALL NOT require a lensed frame, a hyperspace transition, or a hardware-WebGPU baseline. The legacy diagnostic application SHALL remain reachable by its explicit opt-in.
+Hosted CI MUST boot the bare root `/` into the 2.5D Cosmic Atlas overview (`astral-chart`) rather than a legacy diagnostic harness or `/atlas/black-hole`.
 
 #### Scenario: Hosted job runs only the legacy smoke
-
-- **WHEN** the hosted browser job executes no check that mounts the atlas shell
-- **THEN** the job does not satisfy this requirement
-- **AND** a green legacy-only smoke is not reported as product-entry coverage
+- **GIVEN** a pull request modifying `.github/workflows/ci.yml`
+- **WHEN** CI executes `browser-smoke`
+- **THEN** it MUST execute the 2.5D Cosmic Atlas product-entry smoke against bare `/` and MUST NOT rely solely on a retired `?legacy=1` harness
 
 #### Scenario: Product entry mounts the atlas shell
-
-- **WHEN** the hosted product-entry check runs
-- **THEN** it observes the atlas shell on the product route
-- **AND** it does not treat the legacy diagnostic application as that shell
-- **AND** it accepts a truthful ready, fallback, or unsupported terminal state without requiring a lensed frame
+- **GIVEN** a fresh browser session visiting `/`
+- **WHEN** the application boots
+- **THEN** the user MUST arrive on `astral-chart` with the minimalist canvas-first shell and interactive controls
 
 #### Scenario: Legacy opt-in remains available
-
-- **WHEN** a caller explicitly requests the legacy diagnostic application
-- **THEN** that application still mounts
-- **AND** this requirement does not remove that opt-in
+- **GIVEN** the v1 relativistic simulator is retired in Change 5 and preserved via Git tag `archive/v1-relativistic-simulator-d699e11`
+- **WHEN** a visitor visits `/?legacy=1` after cutover
+- **THEN** the application MUST gracefully ignore the retired query parameter and boot cleanly into `astral-chart` without crashing
 
 ### Requirement: The hosted quality job SHALL run specification validation
 

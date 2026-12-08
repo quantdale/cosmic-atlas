@@ -1,0 +1,40 @@
+# compositor-25d-engine Specification
+
+## Purpose
+TBD - created by archiving change reboot-foundation-and-compositor. Update Purpose after archive.
+
+## Requirements
+
+### Requirement: 2.5D compositor SHALL render layered artwork with WebGL2 primary and automatic Canvas 2D fallback
+The rendering engine (`src/engine/`) MUST implement a single zero-dependency `LayerCompositor` contract backed primarily by WebGL2 (premultiplied alpha, normal/screen/additive blending, seeded dust particles, optional inexpensive 2D fragment accents) and automatically fall back to a Canvas 2D compositor when WebGL2 is unavailable or unrecoverable. Mandatory WebGPU or dedicated GPU hardware SHALL NOT be required.
+
+#### Scenario: WebGL2 unavailable triggers automatic Canvas 2D fallback
+- **GIVEN** a browser environment where `canvas.getContext('webgl2')` returns `null`
+- **WHEN** the Cosmic Atlas engine initializes
+- **THEN** it MUST initialize `Canvas2DFallbackCompositor` without crashing, render all scene layers with bounded parallax and transitions, and report the active backend truthfully
+
+#### Scenario: WebGL context loss recovers cleanly without blank canvas
+- **GIVEN** an active WebGL2 scene rendering in the browser
+- **WHEN** a `webglcontextlost` event fires followed by `webglcontextrestored`
+- **THEN** the compositor MUST pause rendering cleanly on loss, surface a truthful status notice, and re-upload active scene textures on restoration (or fall back to Canvas 2D if restoration does not occur)
+
+### Requirement: Bounded 2.5D camera SHALL prevent edge exposure and preserve hit-target alignment
+`Camera25D` MUST enforce mathematically derived pan/zoom bounds based on layer `overscan` and `parallaxFactor` and expose a single `worldToScreen`/`screenToWorld` projection used by both pointer hit-testing and accessible DOM overlays.
+
+#### Scenario: Extreme pan and zoom never expose flat artwork edges
+- **GIVEN** any supported viewport (`390×844` mobile portrait through `1920×800` ultrawide) and DPR (`1×`–`2×`)
+- **WHEN** the user pans or zooms to the maximum camera bounds
+- **THEN** every full-bleed layer quad MUST completely cover the viewport with zero visible border gap
+
+#### Scenario: Hit targets stay aligned across zoom and resize
+- **GIVEN** a scene hotspot anchored to a parallax layer
+- **WHEN** the camera pans, zooms, or the viewport resizes
+- **THEN** `screenToWorld(worldToScreen(anchor, layer.parallaxFactor), layer.parallaxFactor)` MUST round-trip within `1 px`
+
+### Requirement: AssetManager SHALL enforce deterministic disposal and bounded memory
+`AssetManager` MUST decode images off-main-thread via `createImageBitmap`, close bitmaps after GPU upload, evict cached scenes by byte budget via LRU, and dispose all scene textures, listeners, timers, and pending fetches on scene exit or disposal.
+
+#### Scenario: Scene exit releases GPU textures and closes bitmaps
+- **GIVEN** a user navigates from Scene A to Scene B and Scene A is evicted from the bounded cache
+- **WHEN** Scene A's `ResourceScope` disposes
+- **THEN** every WebGL texture MUST be deleted via `gl.deleteTexture`, every `ImageBitmap` MUST be closed, and live `ResourceScope` texture counters MUST return to the single-scene baseline

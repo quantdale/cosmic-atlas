@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeInternalRenderSize } from '../../src/renderer/renderSize.js';
+import { computeInternalRenderSize } from '../../src/engine/renderSize.js';
 
 const policy = { renderScale: 1, maxEffectiveDpr: 2 };
 
@@ -81,5 +81,27 @@ describe('computeInternalRenderSize: orientation cases', () => {
     if (!portrait || !landscape) throw new Error('expected sizes');
     expect(portrait.width / portrait.height).toBeCloseTo(480 / 800, 2);
     expect(landscape.width / landscape.height).toBeCloseTo(800 / 480, 2);
+  });
+});
+
+describe('computeInternalRenderSize: backing dimension caps', () => {
+  it('caps 1920x800 at DPR 2 on balanced to 1920x800 instead of 2880x1200', () => {
+    const size = computeInternalRenderSize(
+      { cssWidth: 1920, cssHeight: 800, devicePixelRatio: 2 },
+      { renderScale: 1, maxEffectiveDpr: 1.5, maxWidth: 1920, maxHeight: 1080 }
+    );
+    expect(size).not.toBeNull();
+    expect(size?.width).toBe(1920);
+    expect(size?.height).toBe(800);
+  });
+
+  it('caps 1920x800 at DPR 1 on economy to 1280x533 while preserving aspect ratio', () => {
+    const size = computeInternalRenderSize(
+      { cssWidth: 1920, cssHeight: 800, devicePixelRatio: 1 },
+      { renderScale: 1, maxEffectiveDpr: 1.0, maxWidth: 1280, maxHeight: 720 }
+    );
+    expect(size).not.toBeNull();
+    expect(size?.width).toBe(1280);
+    expect(size?.height).toBe(533);
   });
 });

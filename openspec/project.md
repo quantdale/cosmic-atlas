@@ -1,73 +1,50 @@
-# browser-blackhole OpenSpec project context
+# Cosmic Atlas OpenSpec project context
 
 ## Product
 
-`browser-blackhole` is a browser-first Three.js/WebGPU scientific visualization project whose original Black Hole renderer has expanded into Cosmic Atlas. The project favors scientifically honest reduced models over impressive but unsupported visuals.
+`Cosmic Atlas` (`browser-blackhole` repository) is a browser-first, zero-runtime-dependency 2.5D illustrated space atlas. Users explore 10 handcrafted cosmic realms organized in a 3-tier hierarchy (`overview` → `region` → `destination`) with multi-layer WebGL2 parallax compositing, Canvas 2D fallback, spatial waypoints, and full keyboard/screen-reader accessibility.
+
+The retired v1 Three.js/WebGPU relativistic black-hole simulator is preserved in Git history at annotated tag `archive/v1-relativistic-simulator-d699e11`.
 
 ## Current production surface
 
-Certified production-ready as of 2026-08-27 (`docs/RELEASE_CERTIFICATION.md`).
-Eight production Cosmic Atlas destinations:
+10 handcrafted launch scenes rooted at `/` (`astral-chart`) and deep-linkable at `/atlas/<node-id>`:
 
-- Black Hole (incl. Kerr presets)
-- Neutron Star
-- Stellar Explosion
-- Compact Merger
-- Tidal Disruption Event
-- Quasar / AGN
-- Black-Hole Merger
-- Galaxy Collision (CA9 — DATA_DRIVEN restricted three-body bridge/tail, source-locked to Toomre & Toomre 1972 via NASA GISS/NTRS, offline GC1 artifact + CPU/GPU interpolation)
+- **Overview:** The Astral Chart (`astral-chart`)
+- **Regions:** Ember Reach (`ember-reach`), Aethel Veil (`aethel-veil`), Obsidian Rift (`obsidian-rift`)
+- **Destinations:** Solaris Crown (`solaris-crown`), Cinder Belt (`cinder-belt`), Crystal Nursery (`crystal-nursery`), Verdant Halo (`verdant-halo`), Eventide Maw (`eventide-maw`), Echo Pulsar (`echo-pulsar`)
 
 ## CI topology
 
-Hosted GitHub Actions CI runs `quality` (format/lint/typecheck/unit/build) and
-a cheap backend-agnostic `browser-smoke` only. Hosted runners have no GPU and
-cannot stably render the full lensing/Kerr/hyperspace suite (runner-speed
-variance defeats any fixed timeout). The full behavioral+parity suite, the
-visual goldens (hardware-WebGPU baselines), and the Firefox second-engine
-matrix are a documented **local capable-runner gate** (`docs/CI_CD.md` §2/§16)
-— run with `npm run e2e` / `--project=firefox` on a WebGPU-capable machine and
-record results as evidence, never claim them as hosted-CI PASS.
+Hosted GitHub Actions CI runs:
 
-## Active campaign
+1. `quality`: `npm ci`, OpenSpec strict validation (`openspec validate --all --strict` and `--archived --strict`), `npm audit --audit-level=high`, asset manifest verification (`python3 tools/asset-pipeline/process_assets.py --verify-only`), `npm run check`, and `npm run coverage:report`.
+2. `browser-smoke`: Chromium Playwright E2E covering compositor, minimalist shell & a11y, 10-scene traversal, and soak/adaptive performance with skip-honesty coverage check (`scripts/check-smoke-coverage.mjs`).
+3. `dependency-review`: PR production dependency check.
 
-There is no live implementation campaign. The hardening plan in `docs/MASTER_PLAN.md`
-(Phases 0–6) is complete; its §7 file-serialization rules remain binding if that plan is
-ever reopened, but it is not an open queue. The whole-atlas performance optimization
-campaign is complete-with-deferrals (certified at `179eb56`).
-`spatial-atlas-continuous-navigation` is the only active OpenSpec change: 0/123, not
-started, and not authorization to implement. Do not restart M0–M12, CA9,
-final-production-readiness, or `whole-atlas-performance-optimization`.
-
-`docs/SPECIFICATION_BASELINE_CORRECTIONS.md` remains authoritative for the Phase 0 review
-findings — the cinematic final certified checkpoint is `17c4644` (not `2fc1b5d`). The
-2026-10-03 population (7 archived, 11 active, 6 specs) is historical. Current inventory,
-quoted with command: `openspec list` shows 1 active change;
-`openspec validate --archived --strict` passed 25/25;
-`openspec validate --all --strict` passed 20/20 on 2026-10-22.
+Cross-browser Firefox and WebKit matrices run locally via `npx playwright test --project=firefox` and `npx playwright test --project=webkit`.
 
 ## Technical stack
 
-- TypeScript
-- Three.js `three/webgpu` + TSL
-- Vite
-- Vitest
-- Playwright
-- offline Python tooling for selected scientific-data reduction
-- no required runtime backend/API
+- TypeScript (`strict`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`)
+- Custom WebGL2 2.5D layer compositor + Canvas 2D fallback (zero runtime npm dependencies)
+- Vite 8
+- Vitest (unit tests)
+- Playwright (Chromium/Edge, Firefox, WebKit E2E)
+- Offline Python/Pillow asset pipeline (`tools/asset-pipeline/process_assets.py`)
+- No required runtime backend or API
 
 ## Repository invariants
 
-1. Scientific fidelity labels are contracts. `DIRECT`, `DATA_DRIVEN`, and `PROCEDURAL_SCIENTIFIC` claims MUST match runtime behavior.
-2. Strong-field black-hole physics and stable ray classifications MUST not regress as collateral damage from new destinations.
-3. CPU/reference validation precedes or accompanies GPU implementation for numerically meaningful paths.
-4. Runtime scientific assets are compact, pinned, checksummed and provenance-documented; raw giant source datasets remain offline.
-5. Visual goldens are regression evidence, not an oracle for scientific correctness. Never auto-update them to hide a behavior change.
-6. Performance claims require same-machine/config evidence and must distinguish CPU/rAF timing from actual GPU timestamp timing.
-7. Capability/fallback behavior must fail truthfully; no silent scientific-quality substitution.
-8. Every long-lived renderer/module resource must participate in the existing disposal/resource-scope contracts.
-9. Do not introduce runtime O(N^2) scientific simulation for Galaxy Collision; browser runtime consumes validated reduced trajectories/keyframes.
-10. Do not treat the weak-field thin-lens helper as a substitute for direct strong-field surface geodesics.
+1. Initial production JS bundle stays `<= 50 KB` gzipped with zero runtime dependencies.
+2. Production builds (`npm run build`) ship zero global test hooks (`npm run check:no-test-hook`).
+3. Single active scene resides in GPU memory at rest (`uploadedTextureCount <= 5`, `<= 26 MB` VRAM on `balanced`).
+4. Every scene asset is manifest-indexed and checksummed; `tools/asset-pipeline/process_assets.py --verify-only` must pass.
+5. DOM is constructed via `createElement` / `createElementNS` / `textContent` with zero `innerHTML`.
+6. Canvas 2D fallback (`?backend=canvas2d`) and WebGL2 context-loss restoration remain tested and truthful.
+7. Reduced motion (`?rm=1` / `prefers-reduced-motion`) clamps CSS transitions and pauses idle draws when stationary.
+8. Hidden tabs (`document.hidden === true`) pause compositor draws.
+9. Fictional cosmic landmarks carry explicit editorial disclosures (`Imagined Cosmic Landmark` + real-world inspiration).
 
 ## Canonical commands
 
@@ -76,13 +53,11 @@ npm ci
 npm run format:check
 npm run lint
 npm run typecheck
-npm test
+npm run test
 npm run build
 npm run check
 npm run e2e
 ```
-
-Use narrower unit/browser/parity/golden commands during development, but close a campaign change only with the gates required by `.agent/QUALITY_GATES.md` and its change-specific tasks.
 
 ## Planning/execution sources of truth
 
@@ -90,18 +65,10 @@ Read in this order before editing:
 
 1. `.agent/STATE.md` (newest section is the continuation point)
 2. `.agent/START_HERE.md` and `AGENTS.md`
-3. `.agent/EXECUTION_PROMPT.md` only when its status is `ACTIVE`
-4. the assigned `openspec/changes/<change>/` folder, if one is assigned
-5. `.agent/QUALITY_GATES.md`
-6. implementation-specific docs referenced by that assignment
-7. `docs/MASTER_PLAN.md` as the completed hardening record, not as an open queue
+3. Assigned `openspec/changes/<change>/` folder, if any
+4. `.agent/QUALITY_GATES.md`
 
-`docs/NEXT_CAMPAIGN_AUDIT_2026-08-26.md` and `docs/NEXT_CAMPAIGN_AUDIT_2026-08-28.md`
-are historical input documents, not active guidance.
-
-When historical text conflicts with an active OpenSpec change, do not silently choose one. Determine whether the historical statement is stale, update it as part of the appropriate truthfulness task, and preserve scientific/runtime invariants.
-
-## OpenSpec conventions for this repository
+## OpenSpec conventions
 
 Each change contains:
 
@@ -110,4 +77,4 @@ Each change contains:
 - `tasks.md` — executable checklist; only mark tasks complete with evidence;
 - `specs/<capability>/spec.md` — delta requirements and scenarios.
 
-Requirements use `SHALL`/`MUST`. Scenarios use GIVEN/WHEN/THEN/AND. If a scientific source or license blocks a requirement, record the blocker and stop dependent tasks rather than inventing data.
+Requirements use `SHALL`/`MUST`. Scenarios use GIVEN/WHEN/THEN/AND.

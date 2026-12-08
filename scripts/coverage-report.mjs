@@ -68,7 +68,9 @@ for (const testFile of unitFiles) {
   }
 }
 
-const uncovered = srcFiles.filter((p) => !covered.has(p)).map((p) => relative(REPO_ROOT, p));
+const uncovered = srcFiles
+  .filter((p) => !covered.has(p))
+  .map((p) => relative(REPO_ROOT, p).replace(/\\/g, '/'));
 const coveredCount = srcFiles.length - uncovered.length;
 
 console.log('unit-test import coverage (static, report-only):');
@@ -78,7 +80,16 @@ console.log(`  with NO unit-test importer: ${uncovered.length}`);
 
 // The deliberate browser-only families are listed first so the report reads
 // as intentional, not accidental (task 7.2).
-const browserOnlyPrefixes = ['src/shaders/', 'src/ui/', 'src/app/', 'src/main.ts'];
+const browserOnlyPrefixes = [
+  'src/ui/',
+  'src/engine/webgl2Compositor.ts',
+  'src/engine/canvas2dCompositor.ts',
+  'src/engine/compositorFactory.ts',
+  'src/engine/inputController.ts',
+  'src/engine/preview25dApp.ts',
+  'src/engine/resizeController.ts',
+  'src/main.ts'
+];
 const deliberate = [];
 const suspicious = [];
 for (const file of uncovered) {

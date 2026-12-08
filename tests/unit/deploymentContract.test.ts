@@ -131,10 +131,18 @@ describe('deployment contract (O-01)', () => {
   });
 
   it('a missing asset keeps its not-found status (navigation-only scoping)', async () => {
-    const response = await fetch(`http://127.0.0.1:${configured.port}/assets/does-not-exist.js`);
-    expect(response.status, 'a missing asset must NOT masquerade as the shell').toBe(404);
-    const body = await response.text();
-    expect(body).not.toContain('<div id="app">');
+    for (const missingPath of [
+      '/assets/does-not-exist.js',
+      '/assets/scenes/missing.webp',
+      '/assets/scenes/missing.avif',
+      '/assets/fonts/missing.woff2',
+      '/assets/scenes/missing.ktx2'
+    ]) {
+      const response = await fetch(`http://127.0.0.1:${configured.port}${missingPath}`);
+      expect(response.status, `${missingPath} must NOT masquerade as the shell`).toBe(404);
+      const body = await response.text();
+      expect(body).not.toContain('<div id="app">');
+    }
   });
 
   it('an existing asset is served as itself', async () => {
@@ -153,10 +161,13 @@ describe('deployment contract (O-01)', () => {
     expect(rewrite?.destination).toBe('/index.html');
     expect(rewrite?.source, 'the rewrite must exclude extension paths').toContain('\\.');
 
-    // 404.html scopes its fallback to navigation (extension check present).
+    // 404.html scopes its fallback to navigation (extension check present) and preserves path via ?redirect=.
     const notFound = readFileSync(join(REPO_ROOT, 'public', '404.html'), 'utf8');
     expect(notFound, 'the fallback must be scoped by an extension check').toContain(
       '[A-Za-z0-9]+$'
+    );
+    expect(notFound, '404.html must preserve the requested pathname via ?redirect=').toContain(
+      '?redirect='
     );
     expect(extname('/atlas/black-hole')).toBe('');
   });
