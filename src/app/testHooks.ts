@@ -41,8 +41,6 @@ export interface BlackHoleTestHooks {
   getUncaughtErrors(): string[];
 }
 
-const HOOKS_KEY = '__BLACKHOLE_TEST__';
-
 const BACKEND_OVERRIDE_PARAM = 'backend';
 const BACKEND_OVERRIDE_VALUES: readonly string[] = ['webgpu', 'webgl2', 'unsupported'];
 
@@ -74,9 +72,13 @@ export function readForcedViewMode(search: string): DebugViewMode | null {
 }
 
 export function installTestHooks(hooks: BlackHoleTestHooks): void {
-  (globalThis as unknown as Record<string, unknown>)[HOOKS_KEY] = hooks;
+  if (import.meta.env.DEV || __ATLAS_TEST_HOOKS_OPT_IN__) {
+    (globalThis as unknown as Record<string, unknown>)['__BLACKHOLE_TEST__'] = hooks;
+  }
 }
 
 export function removeTestHooks(): void {
-  delete (globalThis as unknown as Record<string, unknown>)[HOOKS_KEY];
+  if (import.meta.env.DEV || __ATLAS_TEST_HOOKS_OPT_IN__) {
+    delete (globalThis as unknown as Record<string, unknown>)['__BLACKHOLE_TEST__'];
+  }
 }

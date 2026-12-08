@@ -45,9 +45,17 @@ function redirectRootToAtlas(): void {
 async function boot(): Promise<void> {
   const root = document.querySelector<HTMLElement>('#app');
   if (!root) throw new Error('#app root element not found');
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('atlas25d') === '1') {
+    const { createPreview25DApp } = await import('./engine/preview25dApp.js');
+    await createPreview25DApp(root);
+    return;
+  }
   redirectRootToAtlas();
   const app = wantsAtlas() ? await createAtlasApp(root) : await createApp(root);
-  (window as unknown as Record<string, unknown>)['__BLACKHOLE_APP__'] = app;
+  if (import.meta.env.DEV || __ATLAS_TEST_HOOKS_OPT_IN__) {
+    (window as unknown as Record<string, unknown>)['__BLACKHOLE_APP__'] = app;
+  }
 }
 
 boot().catch((err: unknown) => {

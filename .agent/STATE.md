@@ -1,3 +1,20 @@
+## 2026-12-08 — Cosmic Atlas 2.5D Reboot — Change 1 (`reboot-foundation-and-compositor`) COMPLETE
+
+Status: **IN PROGRESS (Campaign Active — Plan Revision `COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`)**
+Branch: `reboot/cosmic-atlas-25d` (branched from verified baseline `d699e11e76405da1470a88be98d34bda3c6015c`; annotated archival tag `archive/v1-relativistic-simulator-d699e11` preserved).
+
+- **Completed Change 1 (`reboot-foundation-and-compositor`, 13/13 tasks):**
+  - P0 security & build hygiene: remediated `cross-spawn` Critical/High advisories (`cross-spawn@7.1.2`, `vitest@4.1.12`); `npm audit --audit-level=high` exits `0`. Hardened `scripts/check-no-test-hook.mjs` with `tests/unit/checkNoTestHook.test.ts` (5/5) and gated `window.__BLACKHOLE_APP__` / `globalThis.__BLACKHOLE_TEST__` behind `import.meta.env.DEV || __ATLAS_TEST_HOOKS_OPT_IN__`.
+  - P1 static hosting: updated `public/_redirects` (404 for `.webp`, `.avif`, `.woff`, `.woff2`, `.ktx2`, `.jpeg`, `.gif`), `public/404.html` (`?redirect=` path preservation), and expanded `tests/unit/deploymentContract.test.ts`.
+  - Greenfield 2.5D architecture: `src/universe/{schema,validate}.ts`, `src/scenes/manifest.ts`, `src/assets/{resourceScope,resourceManager,assetTransfer,assetManager}.ts`, `src/engine/{types,camera25d,webgl2Compositor,canvas2dCompositor,compositorFactory,qualityController,preview25dApp}.ts`, `src/navigation/{routes,transitionDirector,navigator}.ts`.
+  - Compositor footprint: `src/engine/{webgl2Compositor,canvas2dCompositor,types,compositorFactory}.ts` totals ~635 LOC (`<= 1,500 LOC` ADR-001 budget); `preview25dApp` bundle chunk is `41.69 kB` (`13.16 kB` gzipped).
+- **Verification:**
+  - `npm run check`: PASS (Prettier, ESLint, `tsc --noEmit`, 80 test files / 843 unit tests, Vite build, `check:command-surface`, `check:status-honesty`, `check:shader-boundary`, `check:no-test-hook` on 25 JS assets).
+  - `npm audit --audit-level=high`: PASS (`exit 0`, 0 Critical, 0 High).
+  - `npx playwright test --project=default tests/browser/compositor-25d.spec.ts`: PASS (2/2 — WebGL2 render + rapid interrupted navigation with 0 texture leaks + simulated `webglcontextlost`/`restored`, and forced Canvas 2D fallback `?backend=canvas2d`).
+- **Next action:** Execute Change 2 (`reboot-art-pipeline-and-vertical-slice`, `0/8` tasks) — build Pillow asset pipeline, generate and visually inspect Vertical Slice artwork (`shared-base`, `astral-chart`, `obsidian-rift`, `eventide-maw`), and verify all 11 Vertical-Slice Continuation Gate criteria + ADR-001 confirmation.
+
+---
 ## 2026-11-13 — Orbital Playground frontend overhaul
 
 Status: **COMPLETE — explicit user-assigned UI work**, not a resumed implementation campaign.

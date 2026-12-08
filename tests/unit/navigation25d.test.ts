@@ -1,0 +1,195 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import type { AssetManager, DecodedAsset } from '../../src/assets/assetManager.js';
+import { Camera25D } from '../../src/engine/camera25d.js';
+import { QualityController } from '../../src/engine/qualityController.js';
+import type { LayerCompositor } from '../../src/engine/types.js';
+import { CosmicNavigator } from '../../src/navigation/navigator.js';
+import { buildAtlasUrl, parseAtlasRoute } from '../../src/navigation/routes.js';
+import type { UniverseGraph } from '../../src/universe/schema.js';
+
+const KNOWN = new Set(['astral-chart', 'obsidian-rift', 'eventide-maw']);
+
+function makeGraph(): UniverseGraph {
+  const baseLayer = (id: string) => [
+    {
+      id: 'bg',
+      assetId: `${id}-bg`,
+      role: 'far-sky' as const,
+      parallaxFactor: 0.1,
+      overscan: 1.2,
+      blendMode: 'normal' as const,
+      shaderAccent: 'none' as const,
+      opacity: 1
+    }
+  ];
+  return {
+    rootId: 'astral-chart',
+    nodes: [
+      {
+        id: 'astral-chart',
+        title: 'The Astral Chart',
+        scale: 'overview',
+        parentId: null,
+        childIds: ['obsidian-rift'],
+        siblingIds: [],
+        accentColor: '#ffc876',
+        shortCaption: 'Overview',
+        disclosureKind: 'imagined-cosmic-landmark',
+        realWorldInspiration: 'Star charts',
+        layers: baseLayer('astral-chart'),
+        hotspots: [],
+        particleDensity: 0.5,
+        defaultCamera: { x: 0, y: 0, zoom: 1 },
+        cameraBounds: { maxPanNorm: 0.08, minZoom: 1, maxZoom: 1.4 }
+      },
+      {
+        id: 'obsidian-rift',
+        title: 'Obsidian Rift',
+        scale: 'region',
+        parentId: 'astral-chart',
+        childIds: ['eventide-maw'],
+        siblingIds: [],
+        accentColor: '#b88cff',
+        shortCaption: 'Region',
+        disclosureKind: 'imagined-cosmic-landmark',
+        realWorldInspiration: 'Dark nebulae',
+        layers: baseLayer('obsidian-rift'),
+        hotspots: [],
+        particleDensity: 0.5,
+        defaultCamera: { x: 0, y: 0, zoom: 1 },
+        cameraBounds: { maxPanNorm: 0.08, minZoom: 1, maxZoom: 1.4 }
+      },
+      {
+        id: 'eventide-maw',
+        title: 'Eventide Maw',
+        scale: 'destination',
+        parentId: 'obsidian-rift',
+        childIds: [],
+        siblingIds: [],
+        accentColor: '#ffbe5c',
+        shortCaption: 'Black hole',
+        disclosureKind: 'imagined-cosmic-landmark',
+        realWorldInspiration: 'Black holes',
+        layers: baseLayer('eventide-maw'),
+        hotspots: [],
+        particleDensity: 0.5,
+        defaultCamera: { x: 0, y: 0, zoom: 1 },
+        cameraBounds: { maxPanNorm: 0.08, minZoom: 1, maxZoom: 1.4 }
+      }
+    ]
+  };
+}
+
+describe('BASE_URL routing & CosmicNavigator (Change 1 Task 4.5)', () => {
+  it('supports root, sub-path BASE_URL, 404.html ?redirect= recovery, and ?rm=1', () => {
+    expect(parseAtlasRoute('/atlas/obsidian-rift', '?rm=1&legacy=1', KNOWN, '/')).toEqual({
+      nodeId: 'obsidian-rift',
+      reducedMotionParam: true,
+      backendOverride: null
+    });
+
+    expect(
+      parseAtlasRoute(
+        '/cosmic-atlas/atlas/eventide-maw',
+        '?backend=canvas2d',
+        KNOWN,
+        '/cosmic-atlas/'
+      )
+    ).toEqual({
+      nodeId: 'eventide-maw',
+      reducedMotionParam: null,
+      backendOverride: 'canvas2d'
+    });
+
+    expect(parseAtlasRoute('/', '?redirect=%2Fatlas%2Fobsidian-rift%3Frm%3D1', KNOWN, '/')).toEqual(
+      {
+        nodeId: 'obsidian-rift',
+        reducedMotionParam: true,
+        backendOverride: null
+      }
+    );
+
+    expect(buildAtlasUrl('obsidian-rift', '/cosmic-atlas/')).toBe(
+      '/cosmic-atlas/atlas/obsidian-rift'
+    );
+  });
+
+  it('cancels stale transitions on rapid navigation and reports asset failures truthfully', async () => {
+    const uploaded = new Set<string>();
+    const unloaded: string[] = [];
+    const compositor: LayerCompositor = {
+      backend: 'webgl2',
+      resize: vi.fn(),
+      uploadScene: vi.fn((id) => {
+        uploaded.add(id);
+        return { sceneId: id, layerCount: 1, estimatedVramBytes: 1024 };
+      }),
+      hasScene: (id) => uploaded.has(id),
+      unloadScene: vi.fn((id) => {
+        uploaded.delete(id);
+        unloaded.push(id);
+      }),
+      render: vi.fn(),
+      status: () => ({
+        backend: 'webgl2',
+        contextLost: false,
+        backingWidth: 1280,
+        backingHeight: 800,
+        uploadedTextureCount: uploaded.size,
+        estimatedVramBytes: uploaded.size * 1024,
+        lastDrawCalls: 1,
+        tier: 'balanced'
+      }),
+      dispose: vi.fn()
+    };
+
+    let failNext = false;
+    const assetManager = {
+      loadAssetBitmap: vi.fn(async (assetId: string, tier, opts) => {
+        await new Promise((r) => setTimeout(r, 15));
+        if (opts?.signal?.aborted) throw new DOMException('aborted', 'AbortError');
+        if (failNext) throw new Error('network error');
+        return {
+          assetId,
+          tier,
+          bitmap: { width: 64, height: 64, close: vi.fn() } as unknown as ImageBitmap,
+          width: 64,
+          height: 64,
+          wireBytes: 512,
+          decodedRgbaBytes: 1024,
+          hasAlpha: false
+        } satisfies DecodedAsset;
+      })
+    } as unknown as AssetManager;
+
+    const nav = new CosmicNavigator({
+      graph: makeGraph(),
+      assetManager,
+      compositor,
+      camera: new Camera25D(),
+      quality: new QualityController({ initialMode: 'balanced' })
+    });
+
+    await nav.navigateTo('astral-chart', { historyMode: 'replace' });
+    expect(nav.snapshot.activeNodeId).toBe('astral-chart');
+
+    // Rapid double navigation: first should abort cleanly, second wins
+    const p1 = nav.navigateTo('obsidian-rift');
+    const p2 = nav.navigateTo('eventide-maw');
+    const [r1, r2] = await Promise.all([p1, p2]);
+    expect(r1).toBe(false);
+    expect(r2).toBe(true);
+    expect(nav.snapshot.activeNodeId).toBe('eventide-maw');
+    nav.finishTransition('astral-chart');
+    expect(unloaded).toContain('astral-chart');
+
+    // Asset failure surfaces recoverable error without crashing
+    failNext = true;
+    const r3 = await nav.navigateUp();
+    expect(r3).toBe(false);
+    expect(nav.snapshot.phase).toBe('error');
+    expect(nav.snapshot.error?.recoverable).toBe(true);
+    nav.dispose();
+  });
+});

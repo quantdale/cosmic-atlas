@@ -1,7 +1,7 @@
 # Proposal — Cosmic Atlas 2.5D Reboot Foundation & Compositor
 
-> **implementation status: NOT STARTED**
-> Phase A planning artifact (`COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`) awaiting explicit Owner Approval at Gate A. No implementation code, tests, dependencies, or assets have been modified.
+> **implementation status: COMPLETE**
+> Gate A approved (`COSMIC-ATLAS-REBOOT-PLAN-v1.1-gate-a-amended`). All 13 tasks implemented and verified on branch `reboot/cosmic-atlas-25d`.
 
 ## Why
 

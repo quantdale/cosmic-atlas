@@ -53,7 +53,9 @@
         var lastSegment = path.slice(path.lastIndexOf('/') + 1);
         var looksLikeAsset = /\.[A-Za-z0-9]+$/.test(lastSegment);
         if (!looksLikeAsset) {
-          location.replace('/' + location.search + location.hash);
+          var target = path + location.search + location.hash;
+          var redirectParam = '?redirect=' + encodeURIComponent(target);
+          location.replace('/' + redirectParam);
           return;
         }
         // Asset request: keep the honest not-found page (status stays 404).
