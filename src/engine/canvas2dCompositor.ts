@@ -54,6 +54,9 @@ export class Canvas2DFallbackCompositor implements LayerCompositor {
     const h = Math.max(1, Math.round(backingHeight));
     if (this.canvas.width !== w) this.canvas.width = w;
     if (this.canvas.height !== h) this.canvas.height = h;
+    if (this.scratchCanvas && (this.scratchCanvas.width !== w || this.scratchCanvas.height !== h)) {
+      this.releaseScratchTarget();
+    }
   }
 
   uploadScene(sceneId: string, layers: readonly CompositorLayerInput[]): CompositorSceneHandle {
@@ -277,18 +280,31 @@ export class Canvas2DFallbackCompositor implements LayerCompositor {
 
   status(tier: QualityTier): CompositorStatus {
     let textures = 0;
-    let bytes = 0;
+    let sceneVramBytes = 0;
     for (const s of this.scenes.values()) {
       textures += s.layers.length;
-      bytes += s.estimatedVramBytes;
+      sceneVramBytes += s.estimatedVramBytes;
     }
+    const scratchLive = Boolean(
+      this.scratchCanvas &&
+      this.scratchCtx &&
+      this.scratchCanvas.width > 0 &&
+      this.scratchCanvas.height > 0
+    );
+    const scratchTargetCount = scratchLive ? 1 : 0;
+    const scratchVramBytes = scratchLive
+      ? this.scratchCanvas!.width * this.scratchCanvas!.height * 4
+      : 0;
     return {
       backend: 'canvas2d',
       contextLost: false,
       backingWidth: this.canvas.width,
       backingHeight: this.canvas.height,
       uploadedTextureCount: textures,
-      estimatedVramBytes: bytes,
+      scratchTargetCount,
+      sceneVramBytes,
+      scratchVramBytes,
+      estimatedVramBytes: sceneVramBytes + scratchVramBytes,
       lastDrawCalls: this.lastDrawCalls,
       tier
     };

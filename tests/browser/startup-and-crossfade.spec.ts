@@ -7,12 +7,21 @@ interface CrossfadeProbeSample {
   readonly bottomRight: readonly [number, number, number];
 }
 
+interface CrossfadeProbeResourceStatus {
+  readonly uploadedTextureCount: number;
+  readonly scratchTargetCount: number;
+  readonly sceneVramBytes: number;
+  readonly scratchVramBytes: number;
+  readonly estimatedVramBytes: number;
+}
+
 interface CrossfadeProbeResult {
   readonly backend: 'webgl2' | 'canvas2d';
   readonly at0: CrossfadeProbeSample;
   readonly at1: CrossfadeProbeSample;
   readonly atHalf: CrossfadeProbeSample;
-  readonly idleUploadedTextureCount: number;
+  readonly duringTransition: CrossfadeProbeResourceStatus;
+  readonly idle: CrossfadeProbeResourceStatus;
 }
 
 interface AtlasHandle {
@@ -110,7 +119,20 @@ test.describe('Fatal Startup Recovery & Multilayer Scene Crossfade', () => {
 
   function assertProbeMatch(label: 'webgl2' | 'canvas2d', probe: CrossfadeProbeResult): void {
     expect(probe.backend).toBe(label);
-    expect(probe.idleUploadedTextureCount).toBe(4);
+
+    // Mid-transition resource accounting (two 4-layer scenes + 128x128 RGBA8 transient scratch target)
+    expect(probe.duringTransition.uploadedTextureCount).toBe(8);
+    expect(probe.duringTransition.scratchTargetCount).toBe(1);
+    expect(probe.duringTransition.scratchVramBytes).toBe(128 * 128 * 4);
+    expect(probe.duringTransition.estimatedVramBytes).toBe(
+      probe.duringTransition.sceneVramBytes + probe.duringTransition.scratchVramBytes
+    );
+
+    // Post-idle resource accounting (outgoing unloaded + transient scratch target released)
+    expect(probe.idle.uploadedTextureCount).toBe(4);
+    expect(probe.idle.scratchTargetCount).toBe(0);
+    expect(probe.idle.scratchVramBytes).toBe(0);
+    expect(probe.idle.estimatedVramBytes).toBe(probe.idle.sceneVramBytes);
 
     // Verify right-side-up top vs bottom orientation on idle scenes:
     // Scene A top = warm red (220, 40, 30), bottom = dark teal (16, 130, 110)

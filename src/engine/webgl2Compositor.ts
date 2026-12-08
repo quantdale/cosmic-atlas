@@ -282,6 +282,9 @@ export class WebGL2Compositor implements LayerCompositor {
     const h = Math.max(1, Math.round(backingHeight));
     if (this.canvas.width !== w) this.canvas.width = w;
     if (this.canvas.height !== h) this.canvas.height = h;
+    if ((this.scratchFbo || this.scratchTex) && (this.scratchW !== w || this.scratchH !== h)) {
+      this.releaseScratchTarget();
+    }
     if (!this.contextLostState) {
       this.gl.viewport(0, 0, w, h);
     }
@@ -602,18 +605,30 @@ export class WebGL2Compositor implements LayerCompositor {
 
   status(tier: QualityTier): CompositorStatus {
     let textures = 0;
-    let bytes = 0;
+    let sceneVramBytes = 0;
     for (const s of this.scenes.values()) {
       textures += s.layers.length;
-      bytes += s.estimatedVramBytes;
+      sceneVramBytes += s.estimatedVramBytes;
     }
+    const scratchLive = Boolean(
+      this.scratchFbo &&
+      this.scratchTex &&
+      this.scratchW > 0 &&
+      this.scratchH > 0 &&
+      !this.contextLostState
+    );
+    const scratchTargetCount = scratchLive ? 1 : 0;
+    const scratchVramBytes = scratchLive ? this.scratchW * this.scratchH * 4 : 0;
     return {
       backend: 'webgl2',
       contextLost: this.contextLostState,
       backingWidth: this.canvas.width,
       backingHeight: this.canvas.height,
       uploadedTextureCount: textures,
-      estimatedVramBytes: bytes,
+      scratchTargetCount,
+      sceneVramBytes,
+      scratchVramBytes,
+      estimatedVramBytes: sceneVramBytes + scratchVramBytes,
       lastDrawCalls: this.lastDrawCalls,
       tier
     };

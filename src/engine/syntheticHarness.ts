@@ -155,12 +155,21 @@ export interface CrossfadeProbeSample {
   readonly bottomRight: readonly [number, number, number];
 }
 
+export interface CrossfadeProbeResourceStatus {
+  readonly uploadedTextureCount: number;
+  readonly scratchTargetCount: number;
+  readonly sceneVramBytes: number;
+  readonly scratchVramBytes: number;
+  readonly estimatedVramBytes: number;
+}
+
 export interface CrossfadeProbeResult {
   readonly backend: 'webgl2' | 'canvas2d';
   readonly at0: CrossfadeProbeSample;
   readonly at1: CrossfadeProbeSample;
   readonly atHalf: CrossfadeProbeSample;
-  readonly idleUploadedTextureCount: number;
+  readonly duringTransition: CrossfadeProbeResourceStatus;
+  readonly idle: CrossfadeProbeResourceStatus;
 }
 
 async function makePatternBitmap(
@@ -355,12 +364,27 @@ export async function runCrossfadePixelProbe(
     }
   });
   const atHalf = sampleAll();
+  const midStatus = compositor.status('balanced');
+  const duringTransition: CrossfadeProbeResourceStatus = {
+    uploadedTextureCount: midStatus.uploadedTextureCount,
+    scratchTargetCount: midStatus.scratchTargetCount,
+    sceneVramBytes: midStatus.sceneVramBytes,
+    scratchVramBytes: midStatus.scratchVramBytes,
+    estimatedVramBytes: midStatus.estimatedVramBytes
+  };
 
   // Return to idle and unload outgoing scene so only scene-b remains
   compositor.render({ ...baseState, primarySceneId: 'scene-b' });
   compositor.unloadScene('scene-a');
-  const idleUploadedTextureCount = compositor.status('balanced').uploadedTextureCount;
+  const idleStatus = compositor.status('balanced');
+  const idle: CrossfadeProbeResourceStatus = {
+    uploadedTextureCount: idleStatus.uploadedTextureCount,
+    scratchTargetCount: idleStatus.scratchTargetCount,
+    sceneVramBytes: idleStatus.sceneVramBytes,
+    scratchVramBytes: idleStatus.scratchVramBytes,
+    estimatedVramBytes: idleStatus.estimatedVramBytes
+  };
 
   compositor.dispose();
-  return { backend, at0, at1, atHalf, idleUploadedTextureCount };
+  return { backend, at0, at1, atHalf, duringTransition, idle };
 }
