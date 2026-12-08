@@ -58,6 +58,9 @@ export interface CompositorStatus {
   readonly backingWidth: number;
   readonly backingHeight: number;
   readonly uploadedTextureCount: number;
+  readonly scratchTargetCount: number;
+  readonly sceneVramBytes: number;
+  readonly scratchVramBytes: number;
   readonly estimatedVramBytes: number;
   readonly lastDrawCalls: number;
   readonly tier: QualityTier;

@@ -187,6 +187,9 @@ describe('BASE_URL routing & CosmicNavigator (Change 1 Task 4.5)', () => {
         backingWidth: 1280,
         backingHeight: 800,
         uploadedTextureCount: uploaded.size,
+        scratchTargetCount: 0,
+        sceneVramBytes: uploaded.size * 1024,
+        scratchVramBytes: 0,
         estimatedVramBytes: uploaded.size * 1024,
         lastDrawCalls: 1,
         tier: 'balanced'
@@ -301,6 +304,9 @@ describe('BASE_URL routing & CosmicNavigator (Change 1 Task 4.5)', () => {
         backingWidth: 1280,
         backingHeight: 800,
         uploadedTextureCount: 0,
+        scratchTargetCount: 0,
+        sceneVramBytes: 0,
+        scratchVramBytes: 0,
         estimatedVramBytes: 0,
         lastDrawCalls: 0,
         tier: 'balanced'
@@ -378,6 +384,9 @@ describe('BASE_URL routing & CosmicNavigator (Change 1 Task 4.5)', () => {
         backingWidth: 1280,
         backingHeight: 800,
         uploadedTextureCount: uploaded.size,
+        scratchTargetCount: 0,
+        sceneVramBytes: uploaded.size * 1024,
+        scratchVramBytes: 0,
         estimatedVramBytes: uploaded.size * 1024,
         lastDrawCalls: 1,
         tier: 'balanced'
@@ -468,6 +477,9 @@ describe('BASE_URL routing & CosmicNavigator (Change 1 Task 4.5)', () => {
         backingWidth: 1280,
         backingHeight: 800,
         uploadedTextureCount: uploaded.size,
+        scratchTargetCount: 0,
+        sceneVramBytes: uploaded.size * 1024,
+        scratchVramBytes: 0,
         estimatedVramBytes: uploaded.size * 1024,
         lastDrawCalls: 1,
         tier: 'balanced'
@@ -549,6 +561,9 @@ describe('BASE_URL routing & CosmicNavigator (Change 1 Task 4.5)', () => {
         backingWidth: 1280,
         backingHeight: 800,
         uploadedTextureCount: uploaded.size,
+        scratchTargetCount: 0,
+        sceneVramBytes: uploaded.size * 1024,
+        scratchVramBytes: 0,
         estimatedVramBytes: uploaded.size * 1024,
         lastDrawCalls: 1,
         tier: 'balanced'
