@@ -337,12 +337,21 @@ export class CosmicNavigator {
       this.clearSlowTimer();
       this.pendingNodeId = null;
       this.phase = 'error';
-      this.error = {
-        kind: 'asset-load',
-        targetNodeId: target.id,
-        message: `Could not load ${target.title}. Artwork failed to fetch or decode.`,
-        recoverable: true
-      };
+      const errMessage = err instanceof Error ? err.message : '';
+      const isContextLost = errMessage.toLowerCase().includes('context is lost');
+      this.error = isContextLost
+        ? {
+            kind: 'context-lost',
+            targetNodeId: target.id,
+            message: 'Graphics context lost; awaiting restoration.',
+            recoverable: true
+          }
+        : {
+            kind: 'asset-load',
+            targetNodeId: target.id,
+            message: `Could not load ${target.title}. Artwork failed to fetch or decode.`,
+            recoverable: true
+          };
       this.emit();
       return false;
     }
@@ -366,7 +375,11 @@ export class CosmicNavigator {
   }
 
   async reloadActiveScene(): Promise<boolean> {
-    return this.navigateTo(this.activeNodeId, { historyMode: 'none', forceReload: true });
+    const targetId = this.pendingNodeId ?? this.activeNodeId;
+    return this.navigateTo(targetId, {
+      historyMode: this.pendingNodeId ? 'push' : 'none',
+      forceReload: true
+    });
   }
 
   dispose(): void {

@@ -277,8 +277,17 @@ export class WebGL2Compositor implements LayerCompositor {
   }
 
   uploadScene(sceneId: string, layers: readonly CompositorLayerInput[]): CompositorSceneHandle {
-    if (this.disposed || this.contextLostState) {
+    if (this.disposed) {
+      for (const layer of layers) {
+        layer.bitmap.close();
+      }
       return { sceneId, layerCount: 0, estimatedVramBytes: 0 };
+    }
+    if (this.contextLostState) {
+      for (const layer of layers) {
+        layer.bitmap.close();
+      }
+      throw new Error('WebGL2Compositor: cannot upload scene while graphics context is lost.');
     }
     this.unloadScene(sceneId);
 

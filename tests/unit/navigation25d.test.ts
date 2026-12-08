@@ -397,4 +397,151 @@ describe('BASE_URL routing & CosmicNavigator (Change 1 Task 4.5)', () => {
     expect(Array.from(uploaded)).toEqual(['astral-chart']);
     nav.dispose();
   });
+
+  it('preserves pendingNodeId when reloadActiveScene is called mid-load', async () => {
+    const uploaded = new Set<string>();
+    const compositor: LayerCompositor = {
+      backend: 'webgl2',
+      resize: vi.fn(),
+      uploadScene: vi.fn((id) => {
+        uploaded.add(id);
+        return { sceneId: id, layerCount: 1, estimatedVramBytes: 1024 };
+      }),
+      hasScene: (id) => uploaded.has(id),
+      unloadScene: vi.fn((id) => {
+        uploaded.delete(id);
+      }),
+      render: vi.fn(),
+      status: () => ({
+        backend: 'webgl2',
+        contextLost: false,
+        backingWidth: 1280,
+        backingHeight: 800,
+        uploadedTextureCount: uploaded.size,
+        estimatedVramBytes: uploaded.size * 1024,
+        lastDrawCalls: 1,
+        tier: 'balanced'
+      }),
+      dispose: vi.fn()
+    };
+
+    const requestedTiers: Array<{ assetId: string; tier: string }> = [];
+    const assetManager = {
+      loadAssetBitmap: vi.fn(async (assetId: string, tier, opts) => {
+        requestedTiers.push({ assetId, tier });
+        await new Promise((r) => setTimeout(r, 15));
+        if (opts?.signal?.aborted) throw new DOMException('aborted', 'AbortError');
+        return {
+          assetId,
+          tier,
+          bitmap: { width: 64, height: 64, close: vi.fn() } as unknown as ImageBitmap,
+          width: 64,
+          height: 64,
+          wireBytes: 512,
+          decodedRgbaBytes: 1024,
+          hasAlpha: false
+        } satisfies DecodedAsset;
+      })
+    } as unknown as AssetManager;
+
+    const onCommitUrl = vi.fn();
+    const quality = new QualityController({ initialMode: 'balanced' });
+    const nav = new CosmicNavigator({
+      graph: makeGraph(),
+      assetManager,
+      compositor,
+      camera: new Camera25D(),
+      quality,
+      onCommitUrl
+    });
+
+    expect(await nav.navigateTo('astral-chart', { historyMode: 'replace' })).toBe(true);
+    expect(nav.snapshot.activeNodeId).toBe('astral-chart');
+
+    // Start navigating to B, then switch quality tier and reload mid-load
+    const firstLoad = nav.navigateTo('obsidian-rift');
+    expect(nav.snapshot.activeNodeId).toBe('astral-chart');
+    expect(nav.snapshot.pendingNodeId).toBe('obsidian-rift');
+
+    quality.setMode('high');
+    const tierReload = nav.reloadActiveScene();
+
+    const [firstOk, reloadOk] = await Promise.all([firstLoad, tierReload]);
+    expect(firstOk).toBe(false);
+    expect(reloadOk).toBe(true);
+    expect(nav.snapshot.activeNodeId).toBe('obsidian-rift');
+    expect(nav.snapshot.pendingNodeId).toBeNull();
+    expect(onCommitUrl).toHaveBeenLastCalledWith('obsidian-rift', 'push');
+    expect(requestedTiers).toContainEqual({ assetId: 'obsidian-rift-bg', tier: 'high' });
+    nav.dispose();
+  });
+
+  it('publishes context-lost error and preserves previous scene when uploadScene rejects on context loss', async () => {
+    const uploaded = new Set<string>();
+    const compositor: LayerCompositor = {
+      backend: 'webgl2',
+      resize: vi.fn(),
+      uploadScene: vi.fn((id) => {
+        if (id === 'obsidian-rift') {
+          throw new Error('WebGL2Compositor: cannot upload scene while graphics context is lost.');
+        }
+        uploaded.add(id);
+        return { sceneId: id, layerCount: 1, estimatedVramBytes: 1024 };
+      }),
+      hasScene: (id) => uploaded.has(id),
+      unloadScene: vi.fn((id) => {
+        uploaded.delete(id);
+      }),
+      render: vi.fn(),
+      status: () => ({
+        backend: 'webgl2',
+        contextLost: false,
+        backingWidth: 1280,
+        backingHeight: 800,
+        uploadedTextureCount: uploaded.size,
+        estimatedVramBytes: uploaded.size * 1024,
+        lastDrawCalls: 1,
+        tier: 'balanced'
+      }),
+      dispose: vi.fn()
+    };
+
+    const obsidianClose = vi.fn();
+    const assetManager = {
+      loadAssetBitmap: vi.fn(async (assetId: string, tier) => ({
+        assetId,
+        tier,
+        bitmap: {
+          width: 64,
+          height: 64,
+          close: assetId === 'obsidian-rift-bg' ? obsidianClose : vi.fn()
+        } as unknown as ImageBitmap,
+        width: 64,
+        height: 64,
+        wireBytes: 512,
+        decodedRgbaBytes: 1024,
+        hasAlpha: false
+      }))
+    } as unknown as AssetManager;
+
+    const nav = new CosmicNavigator({
+      graph: makeGraph(),
+      assetManager,
+      compositor,
+      camera: new Camera25D(),
+      quality: new QualityController({ initialMode: 'balanced' })
+    });
+
+    expect(await nav.navigateTo('astral-chart', { historyMode: 'replace' })).toBe(true);
+    expect(nav.snapshot.activeNodeId).toBe('astral-chart');
+
+    expect(await nav.navigateTo('obsidian-rift')).toBe(false);
+    expect(nav.snapshot.activeNodeId).toBe('astral-chart');
+    expect(nav.snapshot.pendingNodeId).toBeNull();
+    expect(nav.snapshot.phase).toBe('error');
+    expect(nav.snapshot.error?.kind).toBe('context-lost');
+    expect(nav.snapshot.error?.recoverable).toBe(true);
+    expect(obsidianClose).toHaveBeenCalledTimes(1);
+    nav.dispose();
+  });
 });
