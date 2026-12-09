@@ -1,3 +1,13 @@
+## 2026-12-10 — Repository Identity Migration (`quantdale/cosmic-atlas`)
+
+Status: **`PARKED — MAINTENANCE MODE`** (Identity-only migration PR; zero functional code or asset changes; maintenance freeze preserved.)
+
+- **Repository Identity:** Renamed GitHub repository ID `1341390390` (`public`) from `quantdale/browser-blackhole` to **`quantdale/cosmic-atlas`**; local checkout repointed and renamed to `D:\Documents\tryPython\cosmic-atlas`.
+- **Preserved Intact:** `main` history (`1c5a570`), archival tag `archive/v1-relativistic-simulator-d699e11` (`d699e11`), all historical branches, `stash@{0}`, open PRs, `scripts/check-no-test-hook.mjs`, `benchmarks/schema.json`, and all 32 archived OpenSpec changes.
+- **Identity Updates:** `package.json`, `package-lock.json`, `LICENSE`, `openspec/project.md`, `docs/RELEASE_CERTIFICATION.md` (Migration Addendum), and this state entry.
+
+---
+
 ## 2026-12-09 — Final Closeout & Maintenance Freeze (`PARKED — MAINTENANCE MODE`)
 
 Status: **`PARKED — MAINTENANCE MODE`** (No further broad implementation currently authorized without explicit future owner request; public deployment remains separately unauthorized.)

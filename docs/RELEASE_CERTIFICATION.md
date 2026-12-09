@@ -141,3 +141,11 @@ If the owner or a contributor later chooses to run optional supplementary checks
 - **Optional Physical-Device Disclosure:** Zero physical-device tests were executed; physical-device testing is explicitly retained as optional, unverified supplementary coverage, and Playwright WebKit is not claimed as complete proof of physical Safari compatibility.
 - **Deployment Policy:** Public deployment remains separately unauthorized.
 - **Historical v1 Reference:** Prior v1 relativistic black-hole simulator certification records are preserved verbatim at annotated tag `archive/v1-relativistic-simulator-d699e11`.
+
+---
+
+## 6. Repository Identity Migration Addendum (2026-12-10)
+
+- **Repository Rename:** Under Gate A owner authorization, this repository (GitHub ID `1341390390`, `public`) was renamed from `quantdale/browser-blackhole` to **`quantdale/cosmic-atlas`**, preserving all Git history, branches, open PRs, assets, and archival tag `archive/v1-relativistic-simulator-d699e11`.
+- **Identity-Only Scope:** Package metadata (`package.json`, `package-lock.json`), `LICENSE`, `openspec/project.md`, and this addendum were updated to reflect `cosmic-atlas`. The historical 2026-12-08/09 qualification records above remain preserved verbatim.
+- **Maintenance Freeze Preserved:** Cosmic Atlas remains in **`PARKED — MAINTENANCE MODE`**; no functional code, assets, or OpenSpec capabilities were modified.
