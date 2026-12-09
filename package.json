@@ -1,5 +1,5 @@
 {
-  "name": "browser-blackhole",
+  "name": "cosmic-atlas",
   "version": "0.1.0",
   "private": true,
   "description": "Cosmic Atlas — interactive 2.5D illustrated space atlas (WebGL2 + Canvas 2D fallback).",

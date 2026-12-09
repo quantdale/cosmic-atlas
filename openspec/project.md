@@ -2,7 +2,7 @@
 
 ## Product
 
-`Cosmic Atlas` (`browser-blackhole` repository) is a browser-first, zero-runtime-dependency 2.5D illustrated space atlas. Users explore 10 handcrafted cosmic realms organized in a 3-tier hierarchy (`overview` → `region` → `destination`) with multi-layer WebGL2 parallax compositing, Canvas 2D fallback, spatial waypoints, and full keyboard/screen-reader accessibility.
+`Cosmic Atlas` (`quantdale/cosmic-atlas` repository, formerly `quantdale/browser-blackhole`) is a browser-first, zero-runtime-dependency 2.5D illustrated space atlas. Users explore 10 handcrafted cosmic realms organized in a 3-tier hierarchy (`overview` → `region` → `destination`) with multi-layer WebGL2 parallax compositing, Canvas 2D fallback, spatial waypoints, and full keyboard/screen-reader accessibility.
 
 The retired v1 Three.js/WebGPU relativistic black-hole simulator is preserved in Git history at annotated tag `archive/v1-relativistic-simulator-d699e11`.
 
