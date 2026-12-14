@@ -1,4 +1,4 @@
-import { createCosmicAtlasApp } from './engine/preview25dApp.js';
+import { mountStarlightStorybook } from './reboot/storybookApp.js';
 
 export interface FatalStartupOptions {
   readonly appRoot?: HTMLElement | null;
@@ -10,15 +10,9 @@ function formatFatalMessage(err: unknown): string {
   const trimmed = raw.trim();
   return trimmed.length > 0
     ? trimmed
-    : 'An unexpected error prevented Cosmic Atlas from initializing.';
+    : 'An unexpected error prevented Starlight Storybook from initializing.';
 }
 
-/**
- * Renders an accessible, topmost fatal startup error overlay above any fixed
- * opaque `#app` root. Built strictly with `createElement` and `textContent`
- * (never parses strings as HTML) with defensive inline styles so it remains visible even
- * if external stylesheets fail to load.
- */
 export function renderFatalStartupError(
   err: unknown,
   options: FatalStartupOptions = {}
@@ -43,26 +37,27 @@ export function renderFatalStartupError(
   overlay.style.display = 'flex';
   overlay.style.alignItems = 'center';
   overlay.style.justifyContent = 'center';
-  overlay.style.background = 'rgba(5, 6, 12, 0.96)';
-  overlay.style.color = '#f2f5ff';
+  overlay.style.background = 'rgba(8, 11, 26, 0.96)';
+  overlay.style.color = '#faf4e6';
   overlay.style.padding = '24px';
 
   const card = document.createElement('div');
-  card.className = 'atlas-fatal-card';
+  card.style.maxWidth = '420px';
+  card.style.textAlign = 'center';
 
   const heading = document.createElement('h1');
-  heading.textContent = 'Cosmic Atlas failed to start';
+  heading.textContent = 'Starlight Storybook failed to start';
 
   const message = document.createElement('p');
-  message.className = 'atlas-fatal-message';
   message.textContent = formatFatalMessage(err);
 
   const retryBtn = document.createElement('button');
   retryBtn.type = 'button';
-  retryBtn.className = 'atlas-fatal-retry';
-  retryBtn.textContent = 'Reload Atlas';
+  retryBtn.textContent = 'Reload Storybook';
   retryBtn.style.minHeight = '44px';
-  retryBtn.style.minWidth = '44px';
+  retryBtn.style.padding = '10px 18px';
+  retryBtn.style.borderRadius = '999px';
+  retryBtn.style.cursor = 'pointer';
   const handleReload = options.onReload ?? (() => window.location.reload());
   retryBtn.addEventListener('click', () => {
     handleReload();
@@ -76,14 +71,18 @@ export function renderFatalStartupError(
   return overlay;
 }
 
-async function boot(): Promise<void> {
-  const root = document.querySelector<HTMLElement>('#app');
-  if (!root) throw new Error('#app root element not found');
-  await createCosmicAtlasApp(root);
+function boot(): void {
+  const appRoot = document.querySelector<HTMLElement>('#app');
+  if (!appRoot) {
+    throw new Error('#app root element not found');
+  }
+  mountStarlightStorybook(appRoot);
 }
 
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {
-  boot().catch((err: unknown) => {
+  try {
+    boot();
+  } catch (err: unknown) {
     renderFatalStartupError(err);
-  });
+  }
 }
