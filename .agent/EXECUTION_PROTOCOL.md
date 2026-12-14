@@ -204,4 +204,4 @@ A session may stop only at a coherent boundary whenever possible. Before handoff
 
 ## 14. Definition of autonomy
 
-Autonomy means the agent makes routine engineering choices inside locked architecture and acceptance criteria. It does not mean silently changing project goals, scientific conventions, licensing policy, or removing hard quality gates to make progress appear faster.
+Follow **Product First, Engineering Second** in `AGENTS.md`. Exercise deep independent judgment on design, architecture, and implementation—freely simplifying, rewriting, or replacing inadequate systems during exploration without waiting for approval on routine creative or engineering choices. Never silently weaken security/DOM invariants, commit secrets, deploy publicly without authorization, or mark an unverified production gate as `PASS`.

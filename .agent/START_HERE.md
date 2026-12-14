@@ -7,11 +7,12 @@ The retired v1 relativistic black-hole simulator is preserved at Git tag `archiv
 ## Before editing
 
 1. Check `git status --short` and `git rev-parse HEAD`.
-2. Read the newest section of `.agent/STATE.md`.
-3. Read `AGENTS.md`, `openspec/project.md`, and `.agent/QUALITY_GATES.md`.
-4. Read the assigned `openspec/changes/<change>/` folder if an active change is assigned.
+2. Read `AGENTS.md` (authoritative philosophy and safeguards) and the newest section of `.agent/STATE.md`.
+3. For production integration or hardening, consult `.agent/QUALITY_GATES.md` and any assigned `openspec/changes/<change>/` folder.
 
-## Mandatory verification gate
+## Verification gate (Production Integration & Hardening)
+
+Run before merging to `main` or releasing (not required to block isolated creative exploration):
 
 ```bash
 npm ci
